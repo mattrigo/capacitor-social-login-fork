@@ -1,0 +1,1261 @@
+{
+  "api": {
+    "name": "SocialLoginPlugin",
+    "slug": "socialloginplugin",
+    "docs": "",
+    "tags": [],
+    "methods": [
+      {
+        "name": "initialize",
+        "signature": "(options: InitializeOptions) => Promise<void>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "InitializeOptions"
+          }
+        ],
+        "returns": "Promise<void>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "initialize the plugin with the required options"
+          }
+        ],
+        "docs": "Initialize the plugin",
+        "complexTypes": [
+          "InitializeOptions"
+        ],
+        "slug": "initialize"
+      },
+      {
+        "name": "login",
+        "signature": "<T extends \"apple\" | \"google\">(options: Extract<LoginOptions, { provider: T; }>) => Promise<{ provider: T; result: ProviderResponseMap[T]; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "Extract<{ provider: 'google'; options: GoogleLoginOptions; }, { provider: T; }> | Extract<{ provider: 'apple'; options: AppleProviderOptions; }, { provider: T; }>"
+          }
+        ],
+        "returns": "Promise<{ provider: T; result: ProviderResponseMap[T]; }>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "login with the selected provider\n\nOn user dismissal/cancellation, the Promise is rejected with `code === 'USER_CANCELLED'` (see `SocialLoginError`)."
+          }
+        ],
+        "docs": "Login with the selected provider",
+        "complexTypes": [
+          "T",
+          "ProviderResponseMap",
+          "LoginOptions",
+          "Extract"
+        ],
+        "slug": "login"
+      },
+      {
+        "name": "logout",
+        "signature": "(options: { provider: 'apple' | 'google'; providerId?: string; clearCachedUserInfo?: boolean; }) => Promise<void>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ provider: 'apple' | 'google'; providerId?: string | undefined; clearCachedUserInfo?: boolean | undefined; }"
+          }
+        ],
+        "returns": "Promise<void>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "Logout the user from the specified provider\n\n**Google Offline Mode Limitation:**\nThis method is NOT supported when Google is initialized with `mode: 'offline'`.\nIt will reject with error: \"logout is not implemented when using offline mode\"\n\n**Google Restore Credentials (Android):**\nWhen logging out from Google, the plugin also clears any stored Restore Credential\n(`google#clearRestoreCredential`) in addition to Credential Manager sign-in state.\n\n**Apple cached name (iOS):**\nThe plugin keeps the name Apple returns only on the first authorization, and logging out\nkeeps it. Pass `clearCachedUserInfo: true` to remove it too, for example on account deletion."
+          },
+          {
+            "name": "throws",
+            "text": "Error if Google provider is in offline mode"
+          }
+        ],
+        "docs": "Logout",
+        "complexTypes": [],
+        "slug": "logout"
+      },
+      {
+        "name": "isLoggedIn",
+        "signature": "(options: isLoggedInOptions) => Promise<{ isLoggedIn: boolean; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "isLoggedInOptions"
+          }
+        ],
+        "returns": "Promise<{ isLoggedIn: boolean; }>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "Check if the user is currently logged in with the specified provider\n\n**Google Offline Mode Limitation:**\nThis method is NOT supported when Google is initialized with `mode: 'offline'`.\nIt will reject with error: \"isLoggedIn is not implemented when using offline mode\""
+          },
+          {
+            "name": "throws",
+            "text": "Error if Google provider is in offline mode"
+          }
+        ],
+        "docs": "IsLoggedIn",
+        "complexTypes": [
+          "isLoggedInOptions"
+        ],
+        "slug": "isloggedin"
+      },
+      {
+        "name": "getAuthorizationCode",
+        "signature": "(options: AuthorizationCodeOptions) => Promise<AuthorizationCode>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "AuthorizationCodeOptions"
+          }
+        ],
+        "returns": "Promise<AuthorizationCode>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "Get the authorization code for server-side authentication\n\n**Google Offline Mode Limitation:**\nThis method is NOT supported when Google is initialized with `mode: 'offline'`.\nIt will reject with error: \"getAuthorizationCode is not implemented when using offline mode\"\n\nIn offline mode, the authorization code (serverAuthCode) is already returned by the `login()` method."
+          },
+          {
+            "name": "throws",
+            "text": "Error if Google provider is in offline mode"
+          }
+        ],
+        "docs": "Get the current authorization code",
+        "complexTypes": [
+          "AuthorizationCode",
+          "AuthorizationCodeOptions"
+        ],
+        "slug": "getauthorizationcode"
+      },
+      {
+        "name": "refresh",
+        "signature": "(options: LoginOptions) => Promise<void>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "LoginOptions"
+          }
+        ],
+        "returns": "Promise<void>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "refresh the access token\n\n**Google Offline Mode Limitation:**\nThis method is NOT supported when Google is initialized with `mode: 'offline'`.\nOffline mode only returns `serverAuthCode` for backend token exchange, so token refresh must happen on your backend.\nThe plugin logs and rejects with a message explaining that you should send `serverAuthCode` to your backend,\nrefresh the Google tokens there, or switch to `mode: 'online'` for client-side refresh.\n\n**Google Web Limitation:**\nOn Web, Google `refresh()` is not implemented, even when using `mode: 'online'`.\nCall `login()` again on Web to obtain a fresh token instead."
+          },
+          {
+            "name": "throws",
+            "text": "Error if Google provider is in offline mode, or on Web where Google `refresh()` is not implemented"
+          }
+        ],
+        "docs": "Refresh the access token",
+        "complexTypes": [
+          "LoginOptions"
+        ],
+        "slug": "refresh"
+      },
+      {
+        "name": "handleRedirectCallback",
+        "signature": "() => Promise<LoginResult | null>",
+        "parameters": [],
+        "returns": "Promise<LoginResult | null>",
+        "tags": [],
+        "docs": "Web-only: handle the OAuth redirect callback and return the parsed result.\n\nNotes:\n- This is only meaningful on Web. iOS/Android implementations will reject.\n- Intended for redirect-based flows where the page navigates away.",
+        "complexTypes": [
+          "LoginResult"
+        ],
+        "slug": "handleredirectcallback"
+      },
+      {
+        "name": "decodeIdToken",
+        "signature": "(options: { idToken?: string; token?: string; }) => Promise<{ claims: Record<string, any>; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ idToken?: string | undefined; token?: string | undefined; }"
+          }
+        ],
+        "returns": "Promise<{ claims: Record<string, any>; }>",
+        "tags": [],
+        "docs": "Decode a JWT (typically an OIDC ID token) into its claims.\n\nNotes:\n- Accepts both `idToken` and `token` to match common naming (Capawesome uses `token`).\n- This does not validate the signature or issuer/audience. It only base64url-decodes the payload.\n\n**`email_verified` semantics by provider (for account linking):**\n- **Google** — ID token includes `email_verified` (boolean). When `true`, Google attests\n  the user controls that email. Verify the JWT on your backend before trusting it.\n- **Apple** — ID token includes `email_verified` (boolean). When `true`, Apple attests\n  the user controls that email (including private relay). Verify the JWT on your backend.",
+        "complexTypes": [
+          "Record"
+        ],
+        "slug": "decodeidtoken"
+      },
+      {
+        "name": "getAccessTokenExpirationDate",
+        "signature": "(options: { accessTokenExpirationDate: number; }) => Promise<{ date: string; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ accessTokenExpirationDate: number; }"
+          }
+        ],
+        "returns": "Promise<{ date: string; }>",
+        "tags": [],
+        "docs": "Convert an access token expiration timestamp (milliseconds since epoch) to an ISO date string.\n\nThis is a pure helper (feature parity with Capawesome OAuth) and does not depend on provider state.",
+        "complexTypes": [],
+        "slug": "getaccesstokenexpirationdate"
+      },
+      {
+        "name": "isAccessTokenAvailable",
+        "signature": "(options: { accessToken: string | null; }) => Promise<{ isAvailable: boolean; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ accessToken: string | null; }"
+          }
+        ],
+        "returns": "Promise<{ isAvailable: boolean; }>",
+        "tags": [],
+        "docs": "Check if an access token is available (non-empty).\n\nThis is a pure helper (feature parity with Capawesome OAuth) and does not depend on provider state.",
+        "complexTypes": [],
+        "slug": "isaccesstokenavailable"
+      },
+      {
+        "name": "isAccessTokenExpired",
+        "signature": "(options: { accessTokenExpirationDate: number; }) => Promise<{ isExpired: boolean; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ accessTokenExpirationDate: number; }"
+          }
+        ],
+        "returns": "Promise<{ isExpired: boolean; }>",
+        "tags": [],
+        "docs": "Check if an access token is expired.\n\nThis is a pure helper (feature parity with Capawesome OAuth) and does not depend on provider state.",
+        "complexTypes": [],
+        "slug": "isaccesstokenexpired"
+      },
+      {
+        "name": "isRefreshTokenAvailable",
+        "signature": "(options: { refreshToken: string | null; }) => Promise<{ isAvailable: boolean; }>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ refreshToken: string | null; }"
+          }
+        ],
+        "returns": "Promise<{ isAvailable: boolean; }>",
+        "tags": [],
+        "docs": "Check if a refresh token is available (non-empty).\n\nThis is a pure helper (feature parity with Capawesome OAuth) and does not depend on provider state.",
+        "complexTypes": [],
+        "slug": "isrefreshtokenavailable"
+      },
+      {
+        "name": "providerSpecificCall",
+        "signature": "<T extends ProviderSpecificCall>(options: { call: T; options: ProviderSpecificCallOptionsMap[T]; }) => Promise<ProviderSpecificCallResponseMap[T]>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "",
+            "type": "{ call: T; options: ProviderSpecificCallOptionsMap[T]; }"
+          }
+        ],
+        "returns": "Promise<ProviderSpecificCallResponseMap[T]>",
+        "tags": [
+          {
+            "name": "description",
+            "text": "Execute a provider-specific functionality"
+          }
+        ],
+        "docs": "Execute provider-specific calls",
+        "complexTypes": [
+          "ProviderSpecificCallResponseMap",
+          "T",
+          "ProviderSpecificCall",
+          "ProviderSpecificCallOptionsMap"
+        ],
+        "slug": "providerspecificcall"
+      },
+      {
+        "name": "getPluginVersion",
+        "signature": "() => Promise<{ version: string; }>",
+        "parameters": [],
+        "returns": "Promise<{ version: string; }>",
+        "tags": [
+          {
+            "name": "returns",
+            "text": "an Promise with version for this device"
+          },
+          {
+            "name": "throws",
+            "text": "An error if the something went wrong"
+          }
+        ],
+        "docs": "Get the native Capacitor plugin version",
+        "complexTypes": [],
+        "slug": "getpluginversion"
+      },
+      {
+        "name": "openSecureWindow",
+        "signature": "(options: OpenSecureWindowOptions) => Promise<OpenSecureWindowResponse>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "- the options for the openSecureWindow call",
+            "type": "OpenSecureWindowOptions"
+          }
+        ],
+        "returns": "Promise<OpenSecureWindowResponse>",
+        "tags": [
+          {
+            "name": "param",
+            "text": "options - the options for the openSecureWindow call"
+          }
+        ],
+        "docs": "Opens a secured window for authentication.\nFor web, you should have the code in the redirected page to use a broadcast channel to send the redirected url to the app\nSomething like:\n```html\n<html>\n<head></head>\n<body>\n<script>\n  const searchParams = new URLSearchParams(location.search)\n  if (searchParams.has(\"code\")) {\n    new BroadcastChannel(\"my-channel-name\").postMessage(location.href);\n    window.close();\n  }\n</script>\n</body>\n</html>\n```\nFor mobile, you should have a redirect uri that opens the app, something like: `myapp://oauth_callback/`\nAnd make sure to register it in the app's info.plist:\n```xml\n<key>CFBundleURLTypes</key>\n<array>\n   <dict>\n      <key>CFBundleURLSchemes</key>\n      <array>\n         <string>myapp</string>\n      </array>\n   </dict>\n</array>\n```\nAnd in the AndroidManifest.xml file:\n```xml\n<activity>\n   <intent-filter>\n      <action android:name=\"android.intent.action.VIEW\" />\n      <category android:name=\"android.intent.category.DEFAULT\" />\n      <category android:name=\"android.intent.category.BROWSABLE\" />\n      <data android:host=\"oauth_callback\" android:scheme=\"myapp\" />\n   </intent-filter>\n</activity>\n```",
+        "complexTypes": [
+          "OpenSecureWindowResponse",
+          "OpenSecureWindowOptions"
+        ],
+        "slug": "opensecurewindow"
+      },
+      {
+        "name": "openAuthSession",
+        "signature": "(options: OpenAuthSessionOptions) => Promise<OpenAuthSessionResult>",
+        "parameters": [
+          {
+            "name": "options",
+            "docs": "- auth session options",
+            "type": "OpenAuthSessionOptions"
+          }
+        ],
+        "returns": "Promise<OpenAuthSessionResult>",
+        "tags": [
+          {
+            "name": "param",
+            "text": "options - auth session options"
+          }
+        ],
+        "docs": "Opens a system auth session for generic OAuth/OIDC or enterprise SSO.\n\nUse this when you build the authorize URL yourself (or your IdP SDK returns one) and only need\nthe plugin to run the secure browser flow and return the redirect callback URL. Exchange the\nauthorization code or tokens on your backend or with your own client logic.\n\n**iOS/Android:** system browser session (`ASWebAuthenticationSession` / Chrome Custom Tabs).\n**Web:** popup window plus `BroadcastChannel` (not a native browser session).\n\nOn user cancel or dismiss, the Promise rejects with `code === 'USER_CANCELLED'`.",
+        "complexTypes": [
+          "OpenAuthSessionResult",
+          "OpenAuthSessionOptions"
+        ],
+        "slug": "openauthsession"
+      }
+    ],
+    "properties": []
+  },
+  "interfaces": [
+    {
+      "name": "InitializeOptions",
+      "slug": "initializeoptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "google",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "{ iOSClientId?: string | undefined; iOSServerClientId?: string | undefined; webClientId?: string | undefined; mode?: 'online' | 'offline' | undefined; hostedDomain?: string | undefined; redirectUrl?: string | undefined; } | undefined"
+        },
+        {
+          "name": "apple",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "{ clientId?: string | undefined; redirectUrl?: string | undefined; useProperTokenExchange?: boolean | undefined; useBroadcastChannel?: boolean | undefined; } | undefined"
+        }
+      ]
+    },
+    {
+      "name": "GoogleLoginResponseOnline",
+      "slug": "googleloginresponseonline",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "accessToken",
+          "tags": [],
+          "docs": "OAuth access token for Google APIs.\n\nMay be `null` on Android when Credential Manager authentication succeeds but\nAuthorizationClient does not return an access token (authentication-only /\nID-token login with default OIDC scopes). Use `idToken` for user authentication;\nrequest additional Google API scopes when an access token is required.",
+          "complexTypes": [
+            "AccessToken"
+          ],
+          "type": "AccessToken | null"
+        },
+        {
+          "name": "idToken",
+          "tags": [
+            {
+              "text": "https ://developers.google.com/identity/gsi/web/guides/verify-google-id-token",
+              "name": "see"
+            }
+          ],
+          "docs": "OpenID Connect ID token (JWT).\n\nIncludes an `email_verified` claim when the `email` scope is granted. Use\n`SocialLogin.decodeIdToken({ idToken })` to read claims on the client, but\nalways verify the token signature, `iss`, `aud`, and `exp` on your backend\nbefore trusting `email_verified` for account linking.",
+          "complexTypes": [],
+          "type": "string | null"
+        },
+        {
+          "name": "profile",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "{ email: string | null; familyName: string | null; givenName: string | null; id: string | null; name: string | null; imageUrl: string | null; }"
+        },
+        {
+          "name": "responseType",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "'online'"
+        }
+      ]
+    },
+    {
+      "name": "AccessToken",
+      "slug": "accesstoken",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "applicationId",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "declinedPermissions",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string[] | undefined"
+        },
+        {
+          "name": "expires",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "isExpired",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        },
+        {
+          "name": "lastRefresh",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "permissions",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string[] | undefined"
+        },
+        {
+          "name": "token",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "tokenType",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "refreshToken",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "userId",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string | undefined"
+        }
+      ]
+    },
+    {
+      "name": "GoogleLoginResponseOffline",
+      "slug": "googleloginresponseoffline",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "serverAuthCode",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "responseType",
+          "tags": [],
+          "docs": "",
+          "complexTypes": [],
+          "type": "'offline'"
+        }
+      ]
+    },
+    {
+      "name": "AppleProviderResponse",
+      "slug": "appleproviderresponse",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "accessToken",
+          "tags": [
+            {
+              "text": "Content depends on `useProperTokenExchange` setting:\n- When `useProperTokenExchange: true`: Real access token from Apple (~1 hour validity)\n- When `useProperTokenExchange: false`: Contains authorization code as token (legacy mode)\nUse `idToken` for user authentication, `accessToken` for API calls when properly exchanged.",
+              "name": "description"
+            }
+          ],
+          "docs": "Access token from Apple",
+          "complexTypes": [
+            "AccessToken"
+          ],
+          "type": "AccessToken | null"
+        },
+        {
+          "name": "idToken",
+          "tags": [
+            {
+              "text": "https ://developer.apple.com/documentation/signinwithapple/authenticating-users-with-sign-in-with-apple",
+              "name": "see"
+            }
+          ],
+          "docs": "Identity token (JWT) from Apple.\n\nIncludes standard OIDC claims such as `sub`, `email` (when granted), and\n`email_verified` (boolean). Apple sets `email_verified` to `true` when it\nattests the user controls the email (including Hide My Email relay addresses).\n\nUse `SocialLogin.decodeIdToken({ idToken })` to read claims on the client, but\nverify the token signature, `iss`, `aud`, and `exp` on your backend before\ntrusting `email_verified` for account linking.",
+          "complexTypes": [],
+          "type": "string | null"
+        },
+        {
+          "name": "profile",
+          "tags": [
+            {
+              "text": "Basic user profile data extracted from the identity token and Apple response:\n- `user`: Apple's user identifier (sub claim from idToken)\n- `email`: User's email address (if permission granted)\n- `givenName`: User's first name (if permission granted)\n- `familyName`: User's last name (if permission granted)",
+              "name": "description"
+            }
+          ],
+          "docs": "User profile information",
+          "complexTypes": [],
+          "type": "{ user: string; email: string | null; givenName: string | null; familyName: string | null; }"
+        },
+        {
+          "name": "authorizationCode",
+          "tags": [
+            {
+              "text": "Only present when `useProperTokenExchange` is `true`. This code should be exchanged\nfor proper access tokens on your backend using Apple's token endpoint. Use this for secure\nserver-side token validation and to obtain refresh tokens.",
+              "name": "description"
+            },
+            {
+              "text": "https ://developer.apple.com/documentation/sign_in_with_apple/tokenresponse",
+              "name": "see"
+            }
+          ],
+          "docs": "Authorization code for proper token exchange (when useProperTokenExchange is enabled)",
+          "complexTypes": [],
+          "type": "string | undefined"
+        }
+      ]
+    },
+    {
+      "name": "GoogleLoginOptions",
+      "slug": "googleloginoptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "scopes",
+          "tags": [
+            {
+              "text": "[\"profile\", \"email\"]",
+              "name": "example"
+            },
+            {
+              "text": " [Google OAuth2 Scopes](https://developers.google.com/identity/protocols/oauth2/scopes)",
+              "name": "see"
+            }
+          ],
+          "docs": "Specifies the scopes required for accessing Google APIs\nThe default is defined in the configuration.",
+          "complexTypes": [],
+          "type": "string[] | undefined"
+        },
+        {
+          "name": "nonce",
+          "tags": [
+            {
+              "text": "nonce",
+              "name": "description"
+            }
+          ],
+          "docs": "Nonce. On iOS, a login with a nonce always shows the Google sign-in instead of restoring the\nprevious sign-in: a restored ID token was minted without this nonce, so a backend that verifies\nit (for example Supabase `signInWithIdToken`) would reject the token.",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "forceRefreshToken",
+          "tags": [
+            {
+              "text": "force refresh token",
+              "name": "description"
+            },
+            {
+              "text": "false",
+              "name": "default"
+            },
+            {
+              "text": "On Android, the OS caches access tokens, and if a token is invalid (e.g., user revoked app access), the plugin might return an invalid accessToken. Using getAuthorizationCode() is recommended to ensure the token is valid.",
+              "name": "note"
+            }
+          ],
+          "docs": "Force refresh token (only for Android)",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        },
+        {
+          "name": "forcePrompt",
+          "tags": [
+            {
+              "text": "forces the account selection prompt to appear on iOS",
+              "name": "description"
+            },
+            {
+              "text": "false",
+              "name": "default"
+            }
+          ],
+          "docs": "Force account selection prompt (iOS)",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        },
+        {
+          "name": "style",
+          "tags": [
+            {
+              "text": "style",
+              "name": "description"
+            },
+            {
+              "text": "'standard'",
+              "name": "default"
+            }
+          ],
+          "docs": "Style",
+          "complexTypes": [],
+          "type": "'bottom' | 'standard' | undefined"
+        },
+        {
+          "name": "filterByAuthorizedAccounts",
+          "tags": [
+            {
+              "text": "Only show accounts that have previously been used to sign in to the app.\nThis option is only available for the 'bottom' style.\nNote: For Family Link supervised accounts, this should be set to false.",
+              "name": "description"
+            },
+            {
+              "text": "false",
+              "name": "default"
+            }
+          ],
+          "docs": "Filter by authorized accounts (Android only)",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        },
+        {
+          "name": "autoSelectEnabled",
+          "tags": [
+            {
+              "text": "Automatically select the account if only one Google account is available.\nThis option is only available for the 'bottom' style.",
+              "name": "description"
+            },
+            {
+              "text": "false",
+              "name": "default"
+            }
+          ],
+          "docs": "Auto select enabled (Android only)",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        },
+        {
+          "name": "prompt",
+          "tags": [
+            {
+              "text": "A space-delimited, case-sensitive list of prompts to present the user.\nIf you don't specify this parameter, the user will be prompted only the first time your project requests access.\n\n**Possible values:**\n- `none`: Don't display any authentication or consent screens. Must not be specified with other values.\n- `consent`: Prompt the user for consent.\n- `select_account`: Prompt the user to select an account.\n\n**Examples:**\n- `prompt: 'consent'` - Always show consent screen\n- `prompt: 'select_account'` - Always show account selection\n- `prompt: 'consent select_account'` - Show both consent and account selection\n\n**Note:** This parameter only affects web platform behavior. Mobile platforms use their own native prompts.",
+              "name": "description"
+            },
+            {
+              "text": "'consent'",
+              "name": "example"
+            },
+            {
+              "text": "'select_account'",
+              "name": "example"
+            },
+            {
+              "text": "'consent select_account'",
+              "name": "example"
+            },
+            {
+              "text": " [Google OAuth2 Prompt Parameter](https://developers.google.com/identity/protocols/oauth2/openid-connect#prompt)",
+              "name": "see"
+            },
+            {
+              "text": "7.12.0",
+              "name": "since"
+            }
+          ],
+          "docs": "Prompt parameter for Google OAuth (Web only)",
+          "complexTypes": [],
+          "type": "'none' | 'consent' | 'select_account' | 'consent select_account' | 'select_account consent' | undefined"
+        }
+      ]
+    },
+    {
+      "name": "AppleProviderOptions",
+      "slug": "appleprovideroptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "scopes",
+          "tags": [
+            {
+              "text": "An array of scopes to request during login",
+              "name": "description"
+            },
+            {
+              "text": "[\"name\", \"email\"]\ndefault: [\"name\", \"email\"]",
+              "name": "example"
+            }
+          ],
+          "docs": "Scopes",
+          "complexTypes": [],
+          "type": "string[] | undefined"
+        },
+        {
+          "name": "nonce",
+          "tags": [
+            {
+              "text": "nonce",
+              "name": "description"
+            }
+          ],
+          "docs": "Nonce",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "state",
+          "tags": [
+            {
+              "text": "state",
+              "name": "description"
+            }
+          ],
+          "docs": "State",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "useBroadcastChannel",
+          "tags": [
+            {
+              "text": "When enabled, uses Broadcast Channel API for communication instead of URL redirects.\nOnly applicable on platforms that support Broadcast Channel (Android).",
+              "name": "description"
+            },
+            {
+              "text": "false",
+              "name": "default"
+            }
+          ],
+          "docs": "Use Broadcast Channel for authentication flow",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        }
+      ]
+    },
+    {
+      "name": "isLoggedInOptions",
+      "slug": "isloggedinoptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "provider",
+          "tags": [
+            {
+              "text": "Provider for the isLoggedIn",
+              "name": "description"
+            }
+          ],
+          "docs": "Provider",
+          "complexTypes": [],
+          "type": "'apple' | 'google'"
+        }
+      ]
+    },
+    {
+      "name": "AuthorizationCode",
+      "slug": "authorizationcode",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "jwt",
+          "tags": [
+            {
+              "text": "A JSON web token",
+              "name": "description"
+            }
+          ],
+          "docs": "Jwt",
+          "complexTypes": [],
+          "type": "string | undefined"
+        },
+        {
+          "name": "accessToken",
+          "tags": [
+            {
+              "text": "An access token",
+              "name": "description"
+            }
+          ],
+          "docs": "Access Token",
+          "complexTypes": [],
+          "type": "string | undefined"
+        }
+      ]
+    },
+    {
+      "name": "AuthorizationCodeOptions",
+      "slug": "authorizationcodeoptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "provider",
+          "tags": [
+            {
+              "text": "Provider for the authorization code",
+              "name": "description"
+            }
+          ],
+          "docs": "Provider",
+          "complexTypes": [],
+          "type": "'apple' | 'google'"
+        }
+      ]
+    },
+    {
+      "name": "GoogleCreateRestoreCredentialResponse",
+      "slug": "googlecreaterestorecredentialresponse",
+      "docs": "Response from `google#createRestoreCredential`.\n\nSend `responseJson` to your server to complete restore key registration (same as passkey creation).",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "responseJson",
+          "tags": [],
+          "docs": "Public key credential registration response JSON from Credential Manager.",
+          "complexTypes": [],
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "GoogleGetRestoreCredentialResponse",
+      "slug": "googlegetrestorecredentialresponse",
+      "docs": "Response from `google#getRestoreCredential`.\n\nSend `responseJson` to your server to sign the user in (same server path as passkey authentication).",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "responseJson",
+          "tags": [],
+          "docs": "Restore credential authentication response JSON from Credential Manager.",
+          "complexTypes": [],
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "GoogleClearRestoreCredentialResponse",
+      "slug": "googleclearrestorecredentialresponse",
+      "docs": "Response from `google#clearRestoreCredential`.",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "cleared",
+          "tags": [],
+          "docs": "Whether the restore credential clear request completed successfully.",
+          "complexTypes": [],
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "name": "GoogleCreateRestoreCredentialOptions",
+      "slug": "googlecreaterestorecredentialoptions",
+      "docs": "Options for `providerSpecificCall` with `google#createRestoreCredential`.\n\nAndroid-only. Creates a Restore Credential (restore key) via Credential Manager after the user\nsigns in. Your backend must supply WebAuthn PublicKeyCredentialCreationOptionsJSON (the same\nFIDO2/passkey registration flow used for passkeys).",
+      "tags": [
+        {
+          "text": "https ://developer.android.com/identity/sign-in/restore-credentials",
+          "name": "see"
+        },
+        {
+          "text": "8.5.0",
+          "name": "since"
+        }
+      ],
+      "methods": [],
+      "properties": [
+        {
+          "name": "requestJson",
+          "tags": [],
+          "docs": "Credential creation options from your server in WebAuthn PublicKeyCredentialCreationOptionsJSON format.",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "isCloudBackupEnabled",
+          "tags": [
+            {
+              "text": "true",
+              "name": "default"
+            }
+          ],
+          "docs": "When `true` (default), the restore key is backed up to the cloud when the user has backup and\nend-to-end encryption (e.g. screen lock) enabled. If cloud backup creation fails with\n`E2eeUnavailableException` on Android, the plugin automatically retries with local-only storage.",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        }
+      ]
+    },
+    {
+      "name": "GoogleGetRestoreCredentialOptions",
+      "slug": "googlegetrestorecredentialoptions",
+      "docs": "Options for `providerSpecificCall` with `google#getRestoreCredential`.\n\nAndroid-only. Retrieves a Restore Credential silently (e.g. on first launch on a new device or from\nBackupAgent `onRestoreFinished`). Your backend must supply WebAuthn authentication request JSON.",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "requestJson",
+          "tags": [],
+          "docs": "Credential request options from your server (WebAuthn authentication request JSON).",
+          "complexTypes": [],
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "OpenSecureWindowResponse",
+      "slug": "opensecurewindowresponse",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "redirectedUri",
+          "tags": [],
+          "docs": "The result of the openSecureWindow call",
+          "complexTypes": [],
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "OpenSecureWindowOptions",
+      "slug": "opensecurewindowoptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "authEndpoint",
+          "tags": [],
+          "docs": "The endpoint to open",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "redirectUri",
+          "tags": [],
+          "docs": "The redirect URI to use for the openSecureWindow call.\nThis will be checked to make sure it matches the redirect URI after the window finishes the redirection.",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "broadcastChannelName",
+          "tags": [],
+          "docs": "The name of the broadcast channel to listen to, relevant only for web",
+          "complexTypes": [],
+          "type": "string | undefined"
+        }
+      ]
+    },
+    {
+      "name": "OpenAuthSessionResult",
+      "slug": "openauthsessionresult",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "callbackURL",
+          "tags": [],
+          "docs": "Full redirect URI returned by the identity provider, including query or fragment (e.g. `myapp://auth/callback?code=...&state=...`).",
+          "complexTypes": [],
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "OpenAuthSessionOptions",
+      "slug": "openauthsessionoptions",
+      "docs": "",
+      "tags": [],
+      "methods": [],
+      "properties": [
+        {
+          "name": "url",
+          "tags": [
+            {
+              "text": "'https://login.example.com/oauth2/authorize?client_id=...&redirect_uri=...&state=...'",
+              "name": "example"
+            }
+          ],
+          "docs": "Authorization or login URL to open in the system browser session (OAuth/OIDC authorize endpoint, SSO login page, etc.).",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "callbackURLScheme",
+          "tags": [
+            {
+              "text": "'myapp'",
+              "name": "example"
+            }
+          ],
+          "docs": "Custom URL scheme that receives the redirect (without `://`).\nMust match the scheme in your registered redirect URI and native URL handler (iOS/Android).\nOn Web, the plugin also accepts HTTPS redirect URLs when `redirect_uri` is present in `url`, or messages prefixed with `${callbackURLScheme}://` on the BroadcastChannel.",
+          "complexTypes": [],
+          "type": "string"
+        },
+        {
+          "name": "prefersEphemeralSession",
+          "tags": [],
+          "docs": "iOS-only: prefer an ephemeral `ASWebAuthenticationSession` (no shared cookies with Safari).\nDefaults to `false` so SSO cookies in the system browser can be reused.",
+          "complexTypes": [],
+          "type": "boolean | undefined"
+        },
+        {
+          "name": "broadcastChannelName",
+          "tags": [
+            {
+              "text": "'capgo-auth-session'",
+              "name": "default"
+            }
+          ],
+          "docs": "Web-only: `BroadcastChannel` name used by the redirect page to post the callback URL back to the app.",
+          "complexTypes": [],
+          "type": "string | undefined"
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "typeAliases": [
+    {
+      "name": "ProviderResponseMap",
+      "slug": "providerresponsemap",
+      "docs": "",
+      "types": [
+        {
+          "text": "{\n  google: GoogleLoginResponse;\n  apple: AppleProviderResponse;\n}",
+          "complexTypes": [
+            "GoogleLoginResponse",
+            "AppleProviderResponse"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GoogleLoginResponse",
+      "slug": "googleloginresponse",
+      "docs": "",
+      "types": [
+        {
+          "text": "GoogleLoginResponseOnline",
+          "complexTypes": [
+            "GoogleLoginResponseOnline"
+          ]
+        },
+        {
+          "text": "GoogleLoginResponseOffline",
+          "complexTypes": [
+            "GoogleLoginResponseOffline"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LoginOptions",
+      "slug": "loginoptions",
+      "docs": "",
+      "types": [
+        {
+          "text": "{\n      provider: 'google';\n      options: GoogleLoginOptions;\n    }",
+          "complexTypes": [
+            "GoogleLoginOptions"
+          ]
+        },
+        {
+          "text": "{\n      provider: 'apple';\n      options: AppleProviderOptions;\n    }",
+          "complexTypes": [
+            "AppleProviderOptions"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extract",
+      "slug": "extract",
+      "docs": "Extract from T those types that are assignable to U",
+      "types": [
+        {
+          "text": "T extends U ? T : never",
+          "complexTypes": [
+            "T",
+            "U"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LoginResult",
+      "slug": "loginresult",
+      "docs": "",
+      "types": [
+        {
+          "text": "{\n      provider: 'google';\n      result: GoogleLoginResponse;\n    }",
+          "complexTypes": [
+            "GoogleLoginResponse"
+          ]
+        },
+        {
+          "text": "{\n      provider: 'apple';\n      result: AppleProviderResponse;\n    }",
+          "complexTypes": [
+            "AppleProviderResponse"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Record",
+      "slug": "record",
+      "docs": "Construct a type with a set of properties K of type T",
+      "types": [
+        {
+          "text": "{\r\n    [P in K]: T;\r\n}",
+          "complexTypes": [
+            "K",
+            "T"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProviderSpecificCallResponseMap",
+      "slug": "providerspecificcallresponsemap",
+      "docs": "",
+      "types": [
+        {
+          "text": "{\n  'google#createRestoreCredential': GoogleCreateRestoreCredentialResponse;\n  'google#getRestoreCredential': GoogleGetRestoreCredentialResponse;\n  'google#clearRestoreCredential': GoogleClearRestoreCredentialResponse;\n}",
+          "complexTypes": [
+            "GoogleCreateRestoreCredentialResponse",
+            "GoogleGetRestoreCredentialResponse",
+            "GoogleClearRestoreCredentialResponse"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProviderSpecificCall",
+      "slug": "providerspecificcall",
+      "docs": "",
+      "types": [
+        {
+          "text": "'google#createRestoreCredential'",
+          "complexTypes": []
+        },
+        {
+          "text": "'google#getRestoreCredential'",
+          "complexTypes": []
+        },
+        {
+          "text": "'google#clearRestoreCredential'",
+          "complexTypes": []
+        }
+      ]
+    },
+    {
+      "name": "ProviderSpecificCallOptionsMap",
+      "slug": "providerspecificcalloptionsmap",
+      "docs": "",
+      "types": [
+        {
+          "text": "{\n  'google#createRestoreCredential': GoogleCreateRestoreCredentialOptions;\n  'google#getRestoreCredential': GoogleGetRestoreCredentialOptions;\n  'google#clearRestoreCredential': GoogleClearRestoreCredentialOptions;\n}",
+          "complexTypes": [
+            "GoogleCreateRestoreCredentialOptions",
+            "GoogleGetRestoreCredentialOptions",
+            "GoogleClearRestoreCredentialOptions"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GoogleClearRestoreCredentialOptions",
+      "slug": "googleclearrestorecredentialoptions",
+      "docs": "Options for `google#clearRestoreCredential` (no fields).",
+      "types": [
+        {
+          "text": "Record<string, never>",
+          "complexTypes": [
+            "Record"
+          ]
+        }
+      ]
+    }
+  ],
+  "pluginConfigs": []
+}
