@@ -2,10 +2,6 @@ import Foundation
 import Capacitor
 import AuthenticationServices
 
-#if canImport(FBSDKLoginKit)
-import FBSDKLoginKit
-#endif
-
 #if canImport(GoogleSignIn)
 import GoogleSignIn
 #endif
@@ -31,7 +27,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getUserInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "initialize", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "refreshToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "handleRedirectCallback", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "decodeIdToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getAccessTokenExpirationDate", returnType: CAPPluginReturnPromise),
@@ -48,33 +43,15 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
     // Apple uses AuthenticationServices; redirectUrl flows use URLSession (Foundation)
     private let apple = AppleProvider()
 
-    #if canImport(FBSDKLoginKit)
-    private let facebook = FacebookProvider()
-    #else
-    private let facebook: FacebookProvider? = nil
-    #endif
-
     #if canImport(GoogleSignIn)
     private let google = GoogleProvider()
     #else
     private let google: GoogleProvider? = nil
     #endif
 
-    private let twitter = TwitterProvider()
-    private let oauth2 = OAuth2Provider()
-    private let telegram = TelegramProvider()
     private var webAuthSessionCall: CAPPluginCall?
     private var webAuthSessionRedirectPrefix: String?
     private var webAuthSessionResultKey: String = "callbackURL"
-
-    // Helper to get Facebook provider (returns nil if unavailable)
-    private var facebookProvider: FacebookProvider? {
-        #if canImport(FBSDKLoginKit)
-        return facebook
-        #else
-        return nil
-        #endif
-    }
 
     // Helper to get Google provider (returns nil if unavailable)
     private var googleProvider: GoogleProvider? {
@@ -118,23 +95,12 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
         case "apple":
             // Basic SIWA needs no external deps; config can still fake-disable
             return isProviderEnabledInConfig("apple")
-        case "facebook":
-            #if canImport(FBSDKLoginKit)
-            return true
-            #else
-            return false
-            #endif
         case "google":
             #if canImport(GoogleSignIn)
             return true
             #else
             return false
             #endif
-        case "twitter":
-            // Check config first (for "fake disable")
-            return isProviderEnabledInConfig("twitter")
-        case "telegram":
-            return isProviderEnabledInConfig("telegram")
         default:
             return false
         }
@@ -146,18 +112,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func initialize(_ call: CAPPluginCall) {
         var initialized = false
-
-        if let facebookSettings = call.getObject("facebook") {
-            if facebookSettings["appId"] is String {
-                // Check if Facebook dependencies are available
-                guard let fbProvider = facebookProvider else {
-                    call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                    return
-                }
-                fbProvider.initialize()
-                initialized = true
-            }
-        }
 
         if let googleSettings = call.getObject("google") {
             let iOSClientId = googleSettings["iOSClientId"] as? String
@@ -200,54 +154,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
             initialized = true
         }
 
-        if let twitterSettings = call.getObject("twitter") {
-            guard let clientId = twitterSettings["clientId"] as? String, !clientId.isEmpty else {
-                call.reject("twitter.clientId is required")
-                return
-            }
-            guard let redirectUrl = twitterSettings["redirectUrl"] as? String, !redirectUrl.isEmpty else {
-                call.reject("twitter.redirectUrl is required")
-                return
-            }
-            let defaultScopes = twitterSettings["defaultScopes"] as? [String]
-            let forceLogin = twitterSettings["forceLogin"] as? Bool ?? false
-            let audience = twitterSettings["audience"] as? String
-            twitter.initialize(clientId: clientId, redirectUri: redirectUrl, defaultScopes: defaultScopes, forceLogin: forceLogin, audience: audience)
-            initialized = true
-        }
-
-        if let telegramSettings = call.getObject("telegram") {
-            guard let botId = telegramSettings["botId"] as? String, !botId.isEmpty else {
-                call.reject("telegram.botId is required")
-                return
-            }
-            let requestAccess = telegramSettings["requestAccess"] as? String
-            let origin = telegramSettings["origin"] as? String
-            let redirectUrl = telegramSettings["redirectUrl"] as? String
-            let languageCode = telegramSettings["languageCode"] as? String
-            telegram.initialize(botId: botId, requestAccess: requestAccess, origin: origin, redirectUri: redirectUrl, languageCode: languageCode)
-            initialized = true
-        }
-
-        if let oauth2Settings = call.getObject("oauth2"), !oauth2Settings.isEmpty {
-            // oauth2Settings is now a dictionary of provider configs: { "github": {...}, "azure": {...} }
-            var oauth2Configs: [String: [String: Any]] = [:]
-            for (providerId, value) in oauth2Settings {
-                if let config = value as? [String: Any] {
-                    oauth2Configs[providerId] = config
-                }
-            }
-
-            if !oauth2Configs.isEmpty {
-                let errors = oauth2.initializeProviders(configs: oauth2Configs)
-                if !errors.isEmpty {
-                    call.reject(errors.joined(separator: ", "))
-                    return
-                }
-                initialized = true
-            }
-        }
-
         if initialized {
             call.resolve()
         } else {
@@ -286,81 +192,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
                 do {
                     let authorizationCode = try res.get()
                     call.resolve([ "jwt": authorizationCode.idToken ?? "", "accessToken": authorizationCode.accessToken ])
-                } catch {
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
-        case "facebook": do {
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            fbProvider.getAuthorizationCode { res in
-                do {
-                    let result = try res.get()
-                    var response: [String: String] = [:]
-                    if let accessToken = result.accessToken {
-                        response["accessToken"] = accessToken
-                    }
-                    if let jwt = result.jwt {
-                        response["jwt"] = jwt
-                    }
-                    call.resolve(response)
-                } catch {
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
-        case "twitter": do {
-            self.twitter.getAuthorizationCode { res in
-                do {
-                    let token = try res.get()
-                    var response: [String: Any] = [
-                        "accessToken": token.token,
-                        "tokenType": token.tokenType as Any
-                    ]
-                    if let expiresIn = token.expiresIn {
-                        response["expiresIn"] = expiresIn
-                    }
-                    if let refreshToken = token.refreshToken {
-                        response["refreshToken"] = refreshToken
-                    }
-                    call.resolve(response)
-                } catch {
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
-        case "telegram": do {
-            self.telegram.getAuthorizationCode { res in
-                switch res {
-                case .success:
-                    call.reject("getAuthorizationCode is not available for Telegram.")
-                case .failure(let error):
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
-        case "oauth2": do {
-            guard let providerId = call.getString("providerId") else {
-                call.reject("providerId is required for oauth2 getAuthorizationCode")
-                return
-            }
-            self.oauth2.getAuthorizationCode(providerId: providerId) { res in
-                do {
-                    let token = try res.get()
-                    var response: [String: Any] = [
-                        "accessToken": token.token,
-                        "tokenType": token.tokenType
-                    ]
-                    if let expires = token.expires {
-                        response["expires"] = expires
-                    }
-                    if let refreshToken = token.refreshToken {
-                        response["refreshToken"] = refreshToken
-                    }
-                    call.resolve(response)
                 } catch {
                     call.reject(error.localizedDescription)
                 }
@@ -407,47 +238,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
         }
-        case "facebook": do {
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            call.resolve([ "isLoggedIn": fbProvider.isLoggedIn() ])
-        }
-        case "twitter": do {
-            self.twitter.isLoggedIn { res in
-                do {
-                    let status = try res.get()
-                    call.resolve([ "isLoggedIn": status ])
-                } catch {
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
-        case "telegram": do {
-            self.telegram.isLoggedIn { res in
-                switch res {
-                case .success(let status):
-                    call.resolve([ "isLoggedIn": status ])
-                case .failure(let error):
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
-        case "oauth2": do {
-            guard let providerId = call.getString("providerId") else {
-                call.reject("providerId is required for oauth2 isLoggedIn")
-                return
-            }
-            self.oauth2.isLoggedIn(providerId: providerId) { res in
-                do {
-                    let status = try res.get()
-                    call.resolve([ "isLoggedIn": status ])
-                } catch {
-                    call.reject(error.localizedDescription)
-                }
-            }
-        }
         default:
             call.reject("Invalid provider")
         }
@@ -461,14 +251,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         switch provider {
-        case "facebook":
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            fbProvider.login(payload: payload) { (result: Result<FacebookLoginResponse, Error>) in
-                self.handleLoginResult(result, call: call)
-            }
         case "google":
             guard let gProvider = googleProvider else {
                 call.reject("Google Sign-In provider is disabled. Dependencies are not available. Ensure Google Sign-In dependencies are included in your Podfile")
@@ -487,25 +269,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
             apple.login(payload: payload) { (result: Result<AppleProviderResponse, Error>) in
                 self.handleLoginResult(result, call: call)
             }
-        case "twitter":
-            twitter.hostViewController = self.bridge?.viewController
-            twitter.login(payload: payload) { (result: Result<TwitterProfileResponse, Error>) in
-                self.handleLoginResult(result, call: call)
-            }
-        case "telegram":
-            telegram.hostViewController = self.bridge?.viewController
-            telegram.login(payload: payload) { (result: Result<TelegramLoginResponse, Error>) in
-                self.handleLoginResult(result, call: call)
-            }
-        case "oauth2":
-            guard let providerId = payload["providerId"] as? String else {
-                call.reject("providerId is required for oauth2 login")
-                return
-            }
-            oauth2.hostViewController = self.bridge?.viewController
-            oauth2.login(providerId: providerId, payload: payload) { (result: Result<OAuth2LoginResponse, Error>) in
-                self.handleLoginResult(result, call: call)
-            }
         default:
             call.reject("Invalid provider")
         }
@@ -517,46 +280,11 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         switch customCall {
-        case "facebook#getProfile":
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            guard let options = call.getObject("options") else {
-                call.reject("options are required")
-                return
-            }
-            guard let fields = options["fields"] as? [String] else {
-                call.reject("options are required")
-                return
-            }
-
-            fbProvider.getProfile(fields: fields, completion: { res in
-                switch res {
-                case .success(let profile):
-                    call.resolve(["profile": profile as Any])
-                case .failure(let error):
-                    call.reject(error.localizedDescription)
-                }
-            })
-        case "facebook#requestTracking":
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            fbProvider.requestTracking(completion: { res in
-                switch res {
-                case .success(let status):
-                    call.resolve(["status": status])
-                case .failure(let error):
-                    call.reject(error.localizedDescription)
-                }
-            })
         case "google#createRestoreCredential", "google#getRestoreCredential", "google#clearRestoreCredential":
             call.reject("Google Restore Credentials are only available on Android")
         default:
             call.reject(
-                "Invalid call. Supported calls: facebook#getProfile, facebook#requestTracking"
+                "Invalid call. Supported calls: google#createRestoreCredential, google#getRestoreCredential, google#clearRestoreCredential"
             )
         }
     }
@@ -568,14 +296,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         switch provider {
-        case "facebook":
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            fbProvider.logout { result in
-                self.handleLogoutResult(result, call: call)
-            }
         case "google":
             guard let gProvider = googleProvider else {
                 call.reject("Google Sign-In provider is disabled. Dependencies are not available. Ensure Google Sign-In dependencies are included in your Podfile")
@@ -592,22 +312,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
             apple.logout(clearCachedUserInfo: call.getBool("clearCachedUserInfo") ?? false) { result in
                 self.handleLogoutResult(result, call: call)
             }
-        case "twitter":
-            twitter.logout { result in
-                self.handleLogoutResult(result, call: call)
-            }
-        case "telegram":
-            telegram.logout { result in
-                self.handleLogoutResult(result, call: call)
-            }
-        case "oauth2":
-            guard let providerId = call.getString("providerId") else {
-                call.reject("providerId is required for oauth2 logout")
-                return
-            }
-            oauth2.logout(providerId: providerId) { result in
-                self.handleLogoutResult(result, call: call)
-            }
         default:
             call.reject("Invalid provider")
         }
@@ -620,14 +324,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         switch provider {
-        case "facebook":
-            guard let fbProvider = facebookProvider else {
-                call.reject("Facebook provider is disabled. Dependencies are not available. Ensure Facebook Login dependencies are included in your Podfile")
-                return
-            }
-            fbProvider.refresh(viewController: self.bridge?.viewController) { result in
-                self.handleRefreshResult(result, call: call)
-            }
         case "google":
             guard let gProvider = googleProvider else {
                 call.reject("Google Sign-In provider is disabled. Dependencies are not available. Ensure Google Sign-In dependencies are included in your Podfile")
@@ -644,77 +340,8 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
             apple.refresh { result in
                 self.handleRefreshResult(result, call: call)
             }
-        case "twitter":
-            twitter.refresh { result in
-                self.handleRefreshResult(result, call: call)
-            }
-        case "telegram":
-            telegram.refresh { result in
-                self.handleRefreshResult(result, call: call)
-            }
-        case "oauth2":
-            guard let options = call.getObject("options"), let providerId = options["providerId"] as? String else {
-                call.reject("providerId is required for oauth2 refresh")
-                return
-            }
-            oauth2.refresh(providerId: providerId) { result in
-                self.handleRefreshResult(result, call: call)
-            }
         default:
             call.reject("Invalid provider")
-        }
-    }
-
-    @objc func refreshToken(_ call: CAPPluginCall) {
-        guard let provider = call.getString("provider") else {
-            call.reject("Missing provider")
-            return
-        }
-        if provider != "oauth2" {
-            call.reject("refreshToken is only implemented for oauth2")
-            return
-        }
-        guard let providerId = call.getString("providerId") else {
-            call.reject("providerId is required for oauth2 refreshToken")
-            return
-        }
-        let refreshToken = call.getString("refreshToken")
-        var additionalParameters: [String: String]?
-        if let raw = call.getObject("additionalParameters") {
-            var out: [String: String] = [:]
-            for (k, v) in raw {
-                if let s = v as? String {
-                    out[k] = s
-                }
-            }
-            if !out.isEmpty {
-                additionalParameters = out
-            }
-        }
-
-        oauth2.refreshToken(providerId: providerId, refreshToken: refreshToken, additionalParameters: additionalParameters) { result in
-            switch result {
-            case .success(let oauth2Response):
-                let accessToken: [String: Any] = [
-                    "token": oauth2Response.accessToken.token,
-                    "tokenType": oauth2Response.accessToken.tokenType,
-                    "expires": oauth2Response.accessToken.expires ?? NSNull(),
-                    "refreshToken": oauth2Response.accessToken.refreshToken ?? NSNull()
-                ]
-                let out: [String: Any] = [
-                    "providerId": oauth2Response.providerId,
-                    "accessToken": accessToken,
-                    "idToken": oauth2Response.idToken ?? NSNull(),
-                    "refreshToken": oauth2Response.refreshToken ?? NSNull(),
-                    "resourceData": oauth2Response.resourceData ?? NSNull(),
-                    "scope": oauth2Response.scope,
-                    "tokenType": oauth2Response.tokenType,
-                    "expiresIn": oauth2Response.expiresIn ?? NSNull()
-                ]
-                call.resolve(out)
-            case .failure(let err):
-                call.reject(err.localizedDescription)
-            }
         }
     }
 
@@ -925,20 +552,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
                     "refreshToken": user.refreshToken ?? NSNull(),
                     "expiresIn": user.expiresIn ?? NSNull()
                 ])
-            } else if let twitterResponse = response as? TwitterProfileResponse {
-                call.resolve([
-                    "accessToken": twitterResponse.accessToken.token,
-                    "idToken": NSNull(),
-                    "refreshToken": twitterResponse.accessToken.refreshToken ?? NSNull(),
-                    "expiresIn": twitterResponse.accessToken.expiresIn ?? NSNull()
-                ])
-            } else if let oauth2Response = response as? OAuth2LoginResponse {
-                call.resolve([
-                    "accessToken": oauth2Response.accessToken.token,
-                    "idToken": oauth2Response.idToken ?? NSNull(),
-                    "refreshToken": oauth2Response.refreshToken ?? NSNull(),
-                    "expiresIn": oauth2Response.expiresIn ?? NSNull()
-                ])
             } else {
                 call.reject("Invalid refresh response")
             }
@@ -1032,82 +645,6 @@ public class SocialLoginPlugin: CAPPlugin, CAPBridgedPlugin {
                     "provider": "google",
                     "result": googleResult
                 ])
-            } else if let facebookResponse = response as? FacebookLoginResponse {
-                let facebookResult: [String: Any] = [
-                    "accessToken": facebookResponse.accessToken ?? NSNull(),
-                    "profile": facebookResponse.profile,
-                    "idToken": facebookResponse.idToken ?? "",
-                    "isLimitedLogin": facebookResponse.isLimitedLogin
-                ]
-                call.resolve([
-                    "provider": "facebook",
-                    "result": facebookResult
-                ])
-            } else if let twitterResponse = response as? TwitterProfileResponse {
-                let profile: [String: Any] = [
-                    "id": twitterResponse.profile.id,
-                    "username": twitterResponse.profile.username,
-                    "name": twitterResponse.profile.name ?? "",
-                    "profileImageUrl": twitterResponse.profile.profile_image_url ?? "",
-                    "verified": twitterResponse.profile.verified ?? false,
-                    "email": twitterResponse.profile.email ?? NSNull()
-                ]
-                let accessToken: [String: Any] = [
-                    "token": twitterResponse.accessToken.token,
-                    "expiresIn": twitterResponse.accessToken.expiresIn ?? NSNull(),
-                    "refreshToken": twitterResponse.accessToken.refreshToken ?? NSNull(),
-                    "tokenType": twitterResponse.accessToken.tokenType ?? NSNull()
-                ]
-                let twitterResult: [String: Any] = [
-                    "accessToken": accessToken,
-                    "profile": profile,
-                    "scope": twitterResponse.scope,
-                    "tokenType": twitterResponse.tokenType,
-                    "expiresIn": twitterResponse.expiresIn
-                ]
-                call.resolve([
-                    "provider": "twitter",
-                    "result": twitterResult
-                ])
-            } else if let telegramResponse = response as? TelegramLoginResponse {
-                let profile: [String: Any] = [
-                    "id": telegramResponse.profile.id,
-                    "firstName": telegramResponse.profile.firstName,
-                    "lastName": telegramResponse.profile.lastName ?? NSNull(),
-                    "username": telegramResponse.profile.username ?? NSNull(),
-                    "photoUrl": telegramResponse.profile.photoUrl ?? NSNull()
-                ]
-                let telegramResult: [String: Any] = [
-                    "profile": profile,
-                    "authDate": telegramResponse.authDate,
-                    "hash": telegramResponse.hash,
-                    "requestAccess": telegramResponse.requestAccess
-                ]
-                call.resolve([
-                    "provider": "telegram",
-                    "result": telegramResult
-                ])
-            } else if let oauth2Response = response as? OAuth2LoginResponse {
-                let accessToken: [String: Any] = [
-                    "token": oauth2Response.accessToken.token,
-                    "tokenType": oauth2Response.accessToken.tokenType,
-                    "expires": oauth2Response.accessToken.expires ?? NSNull(),
-                    "refreshToken": oauth2Response.accessToken.refreshToken ?? NSNull()
-                ]
-                let oauth2Result: [String: Any] = [
-                    "providerId": oauth2Response.providerId,
-                    "accessToken": accessToken,
-                    "idToken": oauth2Response.idToken ?? NSNull(),
-                    "refreshToken": oauth2Response.refreshToken ?? NSNull(),
-                    "resourceData": oauth2Response.resourceData ?? NSNull(),
-                    "scope": oauth2Response.scope,
-                    "tokenType": oauth2Response.tokenType,
-                    "expiresIn": oauth2Response.expiresIn ?? NSNull()
-                ]
-                call.resolve([
-                    "provider": "oauth2",
-                    "result": oauth2Result
-                ])
             } else {
                 call.reject("Unsupported provider response")
             }
@@ -1135,10 +672,6 @@ extension SocialLoginPlugin {
         }
 
         if nsError.domain == ASAuthorizationError.errorDomain && nsError.code == ASAuthorizationError.canceled.rawValue {
-            return true
-        }
-
-        if nsError.domain == "OAuth2Provider" && nsError.code == -3 {
             return true
         }
 

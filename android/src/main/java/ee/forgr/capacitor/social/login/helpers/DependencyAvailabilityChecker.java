@@ -17,10 +17,7 @@ public class DependencyAvailabilityChecker {
 
     // Cached availability flags
     private static Boolean googleDependenciesAvailable = null;
-    private static Boolean facebookDependenciesAvailable = null;
     private static Boolean appleDependenciesAvailable = null;
-    private static Boolean twitterDependenciesAvailable = null;
-    private static Boolean telegramDependenciesAvailable = null;
 
     /**
      * Set the plugin instance for config access
@@ -67,7 +64,7 @@ public class DependencyAvailabilityChecker {
 
     /**
      * Check if a provider's dependencies are available.
-     * @param providerName Provider name: "google", "facebook", "apple", "twitter", or "telegram"
+     * @param providerName Provider name: "google" or "apple"
      * @return true if dependencies are available, false otherwise
      */
     public static boolean isProviderAvailable(String providerName) {
@@ -78,14 +75,8 @@ public class DependencyAvailabilityChecker {
         switch (providerName.toLowerCase()) {
             case "google":
                 return isGoogleAvailable();
-            case "facebook":
-                return isFacebookAvailable();
             case "apple":
                 return isAppleAvailable();
-            case "twitter":
-                return isTwitterAvailable();
-            case "telegram":
-                return isTelegramAvailable();
             default:
                 Log.w(LOG_TAG, "Unknown provider: " + providerName);
                 return false;
@@ -128,47 +119,6 @@ public class DependencyAvailabilityChecker {
                 LOG_TAG,
                 "Google Sign-In dependencies are not available. " +
                     "Ensure Google Play Services Auth dependencies are included in your app's build.gradle"
-            );
-        }
-
-        return allAvailable;
-    }
-
-    /**
-     * Check if Facebook SDK dependencies are available.
-     * Checks multiple classes to be resilient.
-     * Result is cached after first check.
-     */
-    private static boolean isFacebookAvailable() {
-        if (facebookDependenciesAvailable != null) {
-            return facebookDependenciesAvailable;
-        }
-
-        // Check multiple critical classes to be resilient
-        String[] facebookClasses = {
-            "com.facebook.FacebookSdk",
-            "com.facebook.login.LoginManager",
-            "com.facebook.AccessToken",
-            "com.facebook.CallbackManager",
-            "com.facebook.GraphRequest",
-            "com.facebook.login.LoginResult"
-        };
-
-        boolean allAvailable = true;
-        for (String className : facebookClasses) {
-            if (!isClassAvailable(className)) {
-                allAvailable = false;
-                Log.w(LOG_TAG, "Facebook dependency class not available: " + className);
-            }
-        }
-
-        facebookDependenciesAvailable = allAvailable;
-
-        if (!allAvailable) {
-            Log.w(
-                LOG_TAG,
-                "Facebook SDK dependencies are not available. " +
-                    "Ensure Facebook Login dependencies are included in your app's build.gradle"
             );
         }
 
@@ -221,41 +171,6 @@ public class DependencyAvailabilityChecker {
     }
 
     /**
-     * Twitter OAuth uses built-in Android APIs only (no external SDK). Respects config disable flag.
-     */
-    private static boolean isTwitterAvailable() {
-        if (twitterDependenciesAvailable != null) {
-            return twitterDependenciesAvailable;
-        }
-
-        // First check config - if disabled via config, return false immediately
-        if (!isProviderEnabledInConfig("twitter")) {
-            twitterDependenciesAvailable = false;
-            Log.d(LOG_TAG, "Twitter provider is disabled via config");
-            return false;
-        }
-
-        twitterDependenciesAvailable = true;
-        return true;
-    }
-
-    /**
-     * Telegram Login uses the system WebView (OAuth2LoginActivity); allow config to disable it.
-     */
-    private static boolean isTelegramAvailable() {
-        if (telegramDependenciesAvailable != null) {
-            return telegramDependenciesAvailable;
-        }
-        if (!isProviderEnabledInConfig("telegram")) {
-            telegramDependenciesAvailable = false;
-            Log.d(LOG_TAG, "Telegram provider is disabled via config");
-            return false;
-        }
-        telegramDependenciesAvailable = true;
-        return true;
-    }
-
-    /**
      * Check if a specific class is available using reflection.
      */
     private static boolean isClassAvailable(String className) {
@@ -275,9 +190,6 @@ public class DependencyAvailabilityChecker {
      */
     public static void resetCache() {
         googleDependenciesAvailable = null;
-        facebookDependenciesAvailable = null;
         appleDependenciesAvailable = null;
-        twitterDependenciesAvailable = null;
-        telegramDependenciesAvailable = null;
     }
 }

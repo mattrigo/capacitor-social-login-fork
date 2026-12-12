@@ -9,36 +9,17 @@ import type {
   AuthorizationCodeOptions,
   isLoggedInOptions,
   ProviderResponseMap,
-  FacebookLoginOptions,
   ProviderSpecificCall,
   ProviderSpecificCallOptionsMap,
   ProviderSpecificCallResponseMap,
   LoginResult,
-  OAuth2LoginOptions,
-  OAuth2LoginResponse,
-  OAuth2ProviderConfig,
   OpenAuthSessionOptions,
   OpenAuthSessionResult,
   OpenSecureWindowOptions,
   OpenSecureWindowResponse,
-  FacebookGetProfileOptions,
-  TelegramLoginOptions,
-  LinkedInLoginOptions,
-  TikTokLoginOptions,
-  RefreshTokenOptions,
 } from './definitions';
 import { createUserCancelledError, inferUserCancelledError } from './errors';
-import { FacebookSocialLogin } from './facebook-provider';
 import { GoogleSocialLogin } from './google-provider';
-import {
-  asLinkedInLoginResult,
-  buildLinkedInLoginOptions,
-  buildLinkedInOAuthConfig,
-  consumeLinkedInRedirectPending,
-  isLinkedInOAuthResult,
-  LINKEDIN_PROVIDER_ID,
-  markLinkedInRedirectPending,
-} from './linkedin-provider';
 import {
   clearOAuthPopupMarker,
   deliverOAuthResult,
@@ -46,16 +27,6 @@ import {
   shouldAutoFinishOAuthRedirect,
   type OAuthBridgeMessage,
 } from './oauth-popup-bridge';
-import { OAuth2SocialLogin } from './oauth2-provider';
-import { TelegramSocialLogin } from './telegram-provider';
-import {
-  asTikTokLoginResult,
-  buildTikTokLoginOptions,
-  buildTikTokOAuthConfig,
-  isTikTokOAuthResult,
-  TIKTOK_PROVIDER_ID,
-} from './tiktok-provider';
-import { TwitterSocialLogin } from './twitter-provider';
 import { nextPopupClosePollState, type PopupClosePollState } from './web-auth-popup-close';
 
 export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
@@ -63,10 +34,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
 
   private googleProvider: GoogleSocialLogin;
   private appleProvider: AppleSocialLogin;
-  private facebookProvider: FacebookSocialLogin;
-  private twitterProvider: TwitterSocialLogin;
-  private telegramProvider: TelegramSocialLogin;
-  private oauth2Provider: OAuth2SocialLogin;
   private webAuthPopupInProgress = false;
 
   constructor() {
@@ -74,10 +41,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
 
     this.googleProvider = new GoogleSocialLogin();
     this.appleProvider = new AppleSocialLogin();
-    this.facebookProvider = new FacebookSocialLogin();
-    this.twitterProvider = new TwitterSocialLogin();
-    this.telegramProvider = new TelegramSocialLogin();
-    this.oauth2Provider = new OAuth2SocialLogin();
 
     // Auto-finish OAuth redirects only when running inside a popup window.
     // For redirect-based flows (full page navigation), the app should call `handleRedirectCallback()` explicitly.
@@ -120,15 +83,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
     let result: LoginResult | { error: string } | null;
 
     switch (provider) {
-      case 'twitter':
-        result = await this.twitterProvider.handleOAuthRedirect(url, state);
-        break;
-      case 'telegram':
-        result = await this.telegramProvider.handleOAuthRedirect(url, state);
-        break;
-      case 'oauth2':
-        result = await this.oauth2Provider.handleOAuthRedirect(url, state);
-        break;
       case 'google':
       default:
         result = this.googleProvider.handleOAuthRedirect(url);
@@ -200,47 +154,9 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
       );
     }
 
-    if (options.facebook?.appId) {
-      initPromises.push(this.facebookProvider.initialize(options.facebook.appId, options.facebook.locale));
-    }
 
-    if (options.twitter?.clientId) {
-      initPromises.push(
-        this.twitterProvider.initialize(
-          options.twitter.clientId,
-          options.twitter.redirectUrl,
-          options.twitter.defaultScopes,
-          options.twitter.forceLogin,
-          options.twitter.audience,
-        ),
-      );
-    }
 
-    if (options.telegram?.botId) {
-      this.telegramProvider.initialize(
-        options.telegram.botId,
-        options.telegram.requestAccess,
-        options.telegram.redirectUrl,
-        options.telegram.origin,
-        options.telegram.languageCode,
-      );
-    }
 
-    const oauth2Configs: Record<string, OAuth2ProviderConfig> = { ...(options.oauth2 ?? {}) };
-    if (options.linkedin && !oauth2Configs[LINKEDIN_PROVIDER_ID]) {
-      oauth2Configs[LINKEDIN_PROVIDER_ID] = buildLinkedInOAuthConfig(options.linkedin);
-    }
-    if (options.tiktok) {
-      if (!options.tiktok.clientKey || !options.tiktok.redirectUrl) {
-        throw new Error('tiktok.clientKey and tiktok.redirectUrl are required');
-      }
-      if (!oauth2Configs[TIKTOK_PROVIDER_ID]) {
-        oauth2Configs[TIKTOK_PROVIDER_ID] = buildTikTokOAuthConfig(options.tiktok);
-      }
-    }
-    if (Object.keys(oauth2Configs).length > 0) {
-      initPromises.push(this.oauth2Provider.initializeProviders(oauth2Configs));
-    }
 
     await Promise.all(initPromises);
   }
@@ -259,48 +175,13 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
           provider: T;
           result: ProviderResponseMap[T];
         }>;
-      case 'facebook':
-        return this.facebookProvider.login(options.options as FacebookLoginOptions) as Promise<{
-          provider: T;
-          result: ProviderResponseMap[T];
-        }>;
-      case 'twitter':
-        return this.twitterProvider.login(options.options as any) as Promise<{
-          provider: T;
-          result: ProviderResponseMap[T];
-        }>;
-      case 'telegram':
-        return this.telegramProvider.login(options.options as TelegramLoginOptions) as Promise<{
-          provider: T;
-          result: ProviderResponseMap[T];
-        }>;
-      case 'linkedin': {
-        const linkedInOptions = (options.options as LinkedInLoginOptions | undefined) ?? {};
-        const oauthOptions = buildLinkedInLoginOptions(linkedInOptions);
-        if (oauthOptions.flow === 'redirect' && oauthOptions.state) {
-          markLinkedInRedirectPending(oauthOptions.state);
-        }
-        const response = await this.oauth2Provider.login(oauthOptions);
-        return asLinkedInLoginResult(response) as { provider: T; result: ProviderResponseMap[T] };
-      }
-      case 'tiktok': {
-        const response = await this.oauth2Provider.login(
-          buildTikTokLoginOptions(options.options as TikTokLoginOptions),
-        );
-        return asTikTokLoginResult(response) as { provider: T; result: ProviderResponseMap[T] };
-      }
-      case 'oauth2':
-        return this.oauth2Provider.login(options.options as OAuth2LoginOptions) as Promise<{
-          provider: T;
-          result: ProviderResponseMap[T];
-        }>;
       default:
         throw new Error(`Login for ${options.provider} is not implemented on web`);
     }
   }
 
   async logout(options: {
-    provider: 'apple' | 'google' | 'facebook' | 'twitter' | 'telegram' | 'linkedin' | 'tiktok' | 'oauth2';
+    provider: 'apple' | 'google';
     providerId?: string;
     clearCachedUserInfo?: boolean;
   }): Promise<void> {
@@ -309,21 +190,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
         return this.googleProvider.logout();
       case 'apple':
         return this.appleProvider.logout();
-      case 'facebook':
-        return this.facebookProvider.logout();
-      case 'twitter':
-        return this.twitterProvider.logout();
-      case 'telegram':
-        return this.telegramProvider.logout();
-      case 'linkedin':
-        return this.oauth2Provider.logout(LINKEDIN_PROVIDER_ID);
-      case 'tiktok':
-        return this.oauth2Provider.logout(TIKTOK_PROVIDER_ID);
-      case 'oauth2':
-        if (!options.providerId) {
-          throw new Error('providerId is required for oauth2 logout');
-        }
-        return this.oauth2Provider.logout(options.providerId);
       default:
         throw new Error(`Logout for ${options.provider} is not implemented`);
     }
@@ -335,21 +201,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
         return this.googleProvider.isLoggedIn();
       case 'apple':
         return this.appleProvider.isLoggedIn();
-      case 'facebook':
-        return this.facebookProvider.isLoggedIn();
-      case 'twitter':
-        return this.twitterProvider.isLoggedIn();
-      case 'telegram':
-        return this.telegramProvider.isLoggedIn();
-      case 'linkedin':
-        return this.oauth2Provider.isLoggedIn(LINKEDIN_PROVIDER_ID);
-      case 'tiktok':
-        return this.oauth2Provider.isLoggedIn(TIKTOK_PROVIDER_ID);
-      case 'oauth2':
-        if (!options.providerId) {
-          throw new Error('providerId is required for oauth2 isLoggedIn');
-        }
-        return this.oauth2Provider.isLoggedIn(options.providerId);
       default:
         throw new Error(`isLoggedIn for ${options.provider} is not implemented`);
     }
@@ -361,19 +212,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
         return this.googleProvider.getAuthorizationCode();
       case 'apple':
         return this.appleProvider.getAuthorizationCode();
-      case 'facebook':
-        return this.facebookProvider.getAuthorizationCode();
-      case 'twitter':
-        return this.twitterProvider.getAuthorizationCode();
-      case 'linkedin':
-        return this.oauth2Provider.getAuthorizationCode(LINKEDIN_PROVIDER_ID);
-      case 'tiktok':
-        return this.oauth2Provider.getAuthorizationCode(TIKTOK_PROVIDER_ID);
-      case 'oauth2':
-        if (!options.providerId) {
-          throw new Error('providerId is required for oauth2 getAuthorizationCode');
-        }
-        return this.oauth2Provider.getAuthorizationCode(options.providerId);
       default:
         throw new Error(`getAuthorizationCode for ${options.provider} is not implemented`);
     }
@@ -385,23 +223,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
         return this.googleProvider.refresh();
       case 'apple':
         return this.appleProvider.refresh();
-      case 'facebook':
-        return this.facebookProvider.refresh(options.options as FacebookLoginOptions);
-      case 'twitter':
-        return this.twitterProvider.refresh();
-      case 'telegram':
-        return this.telegramProvider.refresh();
-      case 'linkedin':
-        return this.oauth2Provider.refresh(LINKEDIN_PROVIDER_ID);
-      case 'tiktok':
-        return this.oauth2Provider.refresh(TIKTOK_PROVIDER_ID);
-      case 'oauth2': {
-        const oauth2Options = options.options as OAuth2LoginOptions;
-        if (!oauth2Options?.providerId) {
-          throw new Error('providerId is required for oauth2 refresh');
-        }
-        return this.oauth2Provider.refresh(oauth2Options.providerId);
-      }
       default:
         throw new Error(`Refresh for ${(options as any).provider} is not implemented`);
     }
@@ -412,12 +233,6 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
     options: ProviderSpecificCallOptionsMap[T];
   }): Promise<ProviderSpecificCallResponseMap[T]> {
     switch (options.call) {
-      case 'facebook#getProfile': {
-        const fields = (options.options as FacebookGetProfileOptions | undefined)?.fields;
-        return this.facebookProvider.getProfile(fields) as Promise<ProviderSpecificCallResponseMap[T]>;
-      }
-      case 'facebook#requestTracking':
-        return this.facebookProvider.requestTracking() as Promise<ProviderSpecificCallResponseMap[T]>;
       case 'google#createRestoreCredential':
       case 'google#getRestoreCredential':
       case 'google#clearRestoreCredential':
@@ -427,33 +242,12 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
     }
   }
 
-  async refreshToken(options: RefreshTokenOptions): Promise<OAuth2LoginResponse> {
-    if (options.provider === 'linkedin') {
-      return this.oauth2Provider.refreshToken(LINKEDIN_PROVIDER_ID, options.refreshToken, options.additionalParameters);
-    }
-    if (options.provider === 'tiktok') {
-      return this.oauth2Provider.refreshToken(TIKTOK_PROVIDER_ID, options.refreshToken, options.additionalParameters);
-    }
-    if (options.provider !== 'oauth2') {
-      throw new Error('refreshToken is only implemented for oauth2, linkedin, and tiktok on web');
-    }
-    return this.oauth2Provider.refreshToken(options.providerId, options.refreshToken, options.additionalParameters);
-  }
-
   async handleRedirectCallback(): Promise<LoginResult | null> {
     const parsed = await this.parseRedirectResult();
-    const callbackState = parsed.state ?? new URL(window.location.href).searchParams.get('state');
-    const pendingLinkedInRedirect = consumeLinkedInRedirectPending(callbackState);
     const result = parsed.result;
     if (!result) return null;
     if ('error' in result) {
       throw inferUserCancelledError(result.error);
-    }
-    if (pendingLinkedInRedirect && isLinkedInOAuthResult(result)) {
-      return asLinkedInLoginResult(result);
-    }
-    if (isTikTokOAuthResult(result)) {
-      return asTikTokLoginResult(result);
     }
     return result;
   }
@@ -463,10 +257,22 @@ export class SocialLoginWeb extends WebPlugin implements SocialLoginPlugin {
     if (!token) {
       throw new Error('idToken (or token) is required');
     }
-    const claims = this.oauth2Provider.decodeIdToken(token);
+    const claims = this.decodeJwtClaims(token);
     return { claims };
   }
 
+
+  private decodeJwtClaims(idToken: string): Record<string, any> {
+    const parts = idToken.split('.');
+    if (parts.length < 2) {
+      throw new Error('Invalid JWT: missing parts');
+    }
+    const payload = parts[1];
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    const json = atob(padded);
+    return JSON.parse(json) as Record<string, any>;
+  }
   async getAccessTokenExpirationDate(options: { accessTokenExpirationDate: number }): Promise<{ date: string }> {
     if (typeof options?.accessTokenExpirationDate !== 'number') {
       throw new Error('accessTokenExpirationDate is required');

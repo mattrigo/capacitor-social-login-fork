@@ -45,15 +45,10 @@ public class SocialLoginPlugin extends Plugin {
     private long openAuthSessionLaunchTimeMs;
     private Handler openAuthSessionHandler;
     private Runnable openAuthSessionTimeoutRunnable;
-    private Uri pendingOAuth2RedirectUri;
 
     private boolean isAnotherAuthBrowserSessionInProgress() {
         if (openAuthSessionSavedCall != null || openSecureWindowSavedCall != null) {
             return true;
-        }
-        SocialProvider oauth2 = socialProviderHashMap.get("oauth2");
-        if (oauth2 instanceof OAuth2Provider) {
-            return ((OAuth2Provider) oauth2).getPendingCall() != null;
         }
         return false;
     }
@@ -226,125 +221,6 @@ public class SocialLoginPlugin extends Plugin {
             this.socialProviderHashMap.put("google", googleProvider);
         }
 
-        JSObject facebook = call.getObject("facebook");
-        if (facebook != null) {
-            // Check if Facebook dependencies are available
-            if (!DependencyAvailabilityChecker.isProviderAvailable("facebook")) {
-                call.reject(
-                    "Facebook provider is disabled. " +
-                        "Dependencies are not available. Ensure Facebook Login dependencies are included in your app's build.gradle"
-                );
-                return;
-            }
-
-            String facebookAppId = facebook.getString("appId");
-            String facebookClientToken = facebook.getString("clientToken");
-            if (facebookAppId == null || facebookAppId.isEmpty()) {
-                call.reject("facebook.appId is null or empty");
-                return;
-            }
-            if (facebookClientToken == null || facebookClientToken.isEmpty()) {
-                call.reject("facebook.clientToken is null or empty");
-                return;
-            }
-            FacebookProvider facebookProvider = new FacebookProvider(this.getActivity());
-            try {
-                facebookProvider.initialize(facebook);
-                this.socialProviderHashMap.put("facebook", facebookProvider);
-            } catch (Exception e) {
-                call.reject("Failed to initialize Facebook provider: " + e.getMessage());
-                return;
-            }
-        }
-
-        JSObject twitter = call.getObject("twitter");
-        if (twitter != null) {
-            // Check if Twitter dependencies are available
-            if (!DependencyAvailabilityChecker.isProviderAvailable("twitter")) {
-                call.reject("Twitter provider is disabled via configuration.");
-                return;
-            }
-
-            String twitterClientId = twitter.getString("clientId");
-            String twitterRedirect = twitter.getString("redirectUrl");
-            if (twitterClientId == null || twitterClientId.isEmpty()) {
-                call.reject("twitter.clientId is null or empty");
-                return;
-            }
-            if (twitterRedirect == null || twitterRedirect.isEmpty()) {
-                call.reject("twitter.redirectUrl is null or empty");
-                return;
-            }
-            TwitterProvider twitterProvider = new TwitterProvider(this.getActivity(), this.getContext());
-            try {
-                twitterProvider.initialize(twitter);
-                this.socialProviderHashMap.put("twitter", twitterProvider);
-            } catch (JSONException e) {
-                call.reject("Failed to initialize Twitter provider: " + e.getMessage());
-                return;
-            }
-        }
-
-        JSObject telegram = call.getObject("telegram");
-        if (telegram != null) {
-            if (!DependencyAvailabilityChecker.isProviderAvailable("telegram")) {
-                call.reject("Telegram provider is disabled in capacitor.config");
-                return;
-            }
-            String botId = telegram.getString("botId");
-            if (botId == null || botId.isEmpty()) {
-                call.reject("telegram.botId is null or empty");
-                return;
-            }
-            TelegramProvider telegramProvider = new TelegramProvider(this.getActivity(), this.getContext());
-            try {
-                telegramProvider.initialize(telegram);
-                this.socialProviderHashMap.put("telegram", telegramProvider);
-            } catch (JSONException e) {
-                call.reject("Failed to initialize Telegram provider: " + e.getMessage());
-                return;
-            }
-        }
-
-        JSObject oauth2 = call.getObject("oauth2");
-        if (oauth2 != null && oauth2.length() > 0) {
-            // oauth2 is now a map of providerId -> config: { "github": {...}, "azure": {...} }
-            OAuth2Provider oauth2Provider = new OAuth2Provider(this.getActivity(), this.getContext());
-            try {
-                java.util.List<String> errors = oauth2Provider.initializeProviders(oauth2);
-                if (!errors.isEmpty()) {
-                    call.reject(String.join(", ", errors));
-                    return;
-                }
-                this.socialProviderHashMap.put("oauth2", oauth2Provider);
-                oauth2Provider.setAuthBrowserSessionGuard(this::isAnotherAuthBrowserSessionInProgress);
-                oauth2Provider.setActivityLauncher((intent, requestCode) -> {
-                    PluginCall loginCall = oauth2Provider.getPendingCall();
-                    if (loginCall != null) {
-                        startActivityForResult(loginCall, intent, "handleOAuth2ActivityResult");
-                    } else {
-                        Log.e(LOG_TAG, "OAuth2 activityLauncher fired but pendingCall is null, cannot route result");
-                    }
-                });
-                // Replay a redirect that arrived before initialize (cold start / process death)
-                boolean handledRedirect = false;
-                if (pendingOAuth2RedirectUri != null) {
-                    Uri buffered = pendingOAuth2RedirectUri;
-                    pendingOAuth2RedirectUri = null;
-                    handledRedirect = oauth2Provider.handleRedirectUri(buffered);
-                }
-                // If handleOnResume ran before initialize, persisted Custom Tabs state may still be
-                // present with no buffered redirect — restore then cancel/clear the orphaned session
-                // (or complete via activity.getIntent() if the redirect is attached there).
-                if (!handledRedirect && oauth2Provider.restorePersistedCustomTabsState()) {
-                    oauth2Provider.handleUserReturnedWithoutCallback();
-                }
-            } catch (JSONException e) {
-                call.reject("Failed to initialize OAuth2 provider: " + e.getMessage());
-                return;
-            }
-        }
-
         call.resolve();
     }
 
@@ -502,29 +378,6 @@ public class SocialLoginPlugin extends Plugin {
         }
 
         switch (customCall) {
-            case "facebook#getProfile":
-                JSObject options = call.getObject("options", new JSObject());
-                if (options == null) {
-                    call.reject("Options are required");
-                    return;
-                }
-
-                JSONArray fieldsArray = null;
-                try {
-                    fieldsArray = options.getJSONArray("fields");
-                } catch (JSONException e) {
-                    call.reject("Fields array is required");
-                    return;
-                }
-
-                SocialProvider provider = this.socialProviderHashMap.get("facebook");
-                if (provider == null || !(provider instanceof FacebookProvider)) {
-                    call.reject("Facebook provider not initialized");
-                    return;
-                }
-
-                ((FacebookProvider) provider).getProfile(fieldsArray, call);
-                break;
             case "google#createRestoreCredential":
             case "google#getRestoreCredential":
             case "google#clearRestoreCredential":
@@ -550,33 +403,10 @@ public class SocialLoginPlugin extends Plugin {
                 break;
             default:
                 call.reject(
-                    "Invalid call. Supported calls: facebook#getProfile, " +
+                    "Invalid call. Supported calls: " +
                         "google#createRestoreCredential, google#getRestoreCredential, google#clearRestoreCredential"
                 );
         }
-    }
-
-    @ActivityCallback
-    private void handleOAuth2ActivityResult(PluginCall call, ActivityResult result) {
-        if (call == null) {
-            Log.e(LOG_TAG, "OAuth2 activity result: saved call is null");
-            return;
-        }
-
-        SocialProvider oauth2Provider = socialProviderHashMap.get("oauth2");
-        if (!(oauth2Provider instanceof OAuth2Provider)) {
-            call.reject("OAuth2 provider not found");
-            return;
-        }
-
-        OAuth2Provider p = (OAuth2Provider) oauth2Provider;
-        if (p.getPendingCall() == null) {
-            p.setPendingCall(call);
-        }
-
-        Intent data = result.getData();
-        int resultCode = result.getResultCode();
-        p.handleActivityResult(OAuth2Provider.REQUEST_CODE, resultCode, data);
     }
 
     public void handleGoogleLoginIntent(int requestCode, Intent intent) {
@@ -611,43 +441,6 @@ public class SocialLoginPlugin extends Plugin {
 
         Log.d(LOG_TAG, "SocialLoginPlugin.handleOnActivityResult called (legacy fallback path)");
 
-        // Handle Facebook login result
-        SocialProvider facebookProvider = socialProviderHashMap.get("facebook");
-        if (facebookProvider instanceof FacebookProvider) {
-            boolean handled = ((FacebookProvider) facebookProvider).handleOnActivityResult(requestCode, resultCode, data);
-            if (handled) {
-                Log.d(LOG_TAG, "Facebook activity result handled");
-                return;
-            }
-        }
-
-        SocialProvider twitterProvider = socialProviderHashMap.get("twitter");
-        if (twitterProvider instanceof TwitterProvider) {
-            boolean handled = ((TwitterProvider) twitterProvider).handleActivityResult(requestCode, resultCode, data);
-            if (handled) {
-                Log.d(LOG_TAG, "Twitter activity result handled");
-                return;
-            }
-        }
-
-        SocialProvider telegramProvider = socialProviderHashMap.get("telegram");
-        if (telegramProvider instanceof TelegramProvider) {
-            boolean handled = ((TelegramProvider) telegramProvider).handleActivityResult(requestCode, resultCode, data);
-            if (handled) {
-                Log.d(LOG_TAG, "Telegram activity result handled");
-                return;
-            }
-        }
-
-        SocialProvider oauth2Provider = socialProviderHashMap.get("oauth2");
-        if (oauth2Provider instanceof OAuth2Provider) {
-            boolean handled = ((OAuth2Provider) oauth2Provider).handleActivityResult(requestCode, resultCode, data);
-            if (handled) {
-                Log.d(LOG_TAG, "OAuth2 activity result handled");
-                return;
-            }
-        }
-
         // Handle other providers' activity results if needed
         Log.d(LOG_TAG, "Activity result not handled by any provider");
     }
@@ -661,28 +454,6 @@ public class SocialLoginPlugin extends Plugin {
         } catch (final Exception e) {
             call.reject("Could not get plugin version", e);
         }
-    }
-
-    @PluginMethod
-    public void refreshToken(final PluginCall call) {
-        String provider = call.getString("provider", "");
-        if (!"oauth2".equals(provider)) {
-            call.reject("refreshToken is only implemented for oauth2");
-            return;
-        }
-        String providerId = call.getString("providerId");
-        if (providerId == null || providerId.isEmpty()) {
-            call.reject("providerId is required for oauth2 refreshToken");
-            return;
-        }
-        SocialProvider p = socialProviderHashMap.get("oauth2");
-        if (!(p instanceof OAuth2Provider)) {
-            call.reject("OAuth2 provider is not initialized");
-            return;
-        }
-        String refreshToken = call.getString("refreshToken");
-        JSObject additionalParams = call.getObject("additionalParameters");
-        ((OAuth2Provider) p).refreshTokenRaw(call, providerId, refreshToken, additionalParams);
     }
 
     @PluginMethod
@@ -931,11 +702,6 @@ public class SocialLoginPlugin extends Plugin {
     protected void handleOnResume() {
         super.handleOnResume();
 
-        SocialProvider oauth2Provider = socialProviderHashMap.get("oauth2");
-        if (oauth2Provider instanceof OAuth2Provider) {
-            ((OAuth2Provider) oauth2Provider).handleUserReturnedWithoutCallback();
-        }
-
         SocialProvider appleProvider = socialProviderHashMap.get("apple");
         if (appleProvider instanceof AppleProvider) {
             ((AppleProvider) appleProvider).handleUserReturnedWithoutCallback();
@@ -972,16 +738,6 @@ public class SocialLoginPlugin extends Plugin {
         Uri uri = intent.getData();
         if (uri == null) {
             return;
-        }
-
-        SocialProvider oauth2Provider = socialProviderHashMap.get("oauth2");
-        if (oauth2Provider instanceof OAuth2Provider) {
-            if (((OAuth2Provider) oauth2Provider).handleRedirectUri(uri)) {
-                return;
-            }
-        } else {
-            // Buffer until SocialLogin.initialize() registers the oauth2 provider
-            pendingOAuth2RedirectUri = uri;
         }
 
         if (openSecureWindowRedirectUri == null && openAuthSessionCallbackScheme == null) {

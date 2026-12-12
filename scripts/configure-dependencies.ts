@@ -33,9 +33,7 @@ const packageSwiftPath = path.join(PLUGIN_ROOT, 'Package.swift');
 // Default provider configuration (backward compatible)
 const defaultProviders: Record<string, string | boolean> = {
   google: 'implementation',
-  facebook: 'implementation',
   apple: 'implementation',
-  twitter: 'implementation',
 };
 
 /**
@@ -108,7 +106,7 @@ function logProviderConfig(providerConfig: ProviderConfig): void {
     return;
   }
   log('\nProvider configuration:', '', colors.bright);
-  const providers = ['google', 'facebook', 'apple', 'twitter'];
+  const providers = ['google', 'apple'];
   for (const provider of providers) {
     const config = providerConfig[provider];
     const isEnabled = config === 'implementation';
@@ -288,22 +286,6 @@ function getPodspecReplacements(providerConfig: ProviderConfig): DependencyRepla
           ? `s.dependency 'GoogleSignIn', '~> 9.0.0'`
           : `# s.dependency 'GoogleSignIn', '~> 9.0.0'  # Disabled via config (compileOnly)`,
     },
-    {
-      // Facebook Core - handle both active and commented (including existing disabled comments)
-      old: new RegExp(`(#[ \\t]*)?s\\.dependency\\s+'FBSDKCoreKit',\\s*'~>\\s*18\\.0'${podspecTrailingComment}`),
-      new:
-        providerConfig.facebook === 'implementation'
-          ? `s.dependency 'FBSDKCoreKit', '~> 18.0'`
-          : `# s.dependency 'FBSDKCoreKit', '~> 18.0'  # Disabled via config (compileOnly)`,
-    },
-    {
-      // Facebook Login - handle both active and commented (including existing disabled comments)
-      old: new RegExp(`(#[ \\t]*)?s\\.dependency\\s+'FBSDKLoginKit',\\s*'~>\\s*18\\.0'${podspecTrailingComment}`),
-      new:
-        providerConfig.facebook === 'implementation'
-          ? `s.dependency 'FBSDKLoginKit', '~> 18.0'`
-          : `# s.dependency 'FBSDKLoginKit', '~> 18.0'  # Disabled via config (compileOnly)`,
-    },
   ];
 }
 
@@ -314,39 +296,12 @@ function getPackageSwiftReplacements(providerConfig: ProviderConfig): Dependency
   return [
     {
       old: new RegExp(
-        `${swiftCommentPrefix}\\.package\\(url:\\s*"https:\\/\\/github\\.com\\/facebook\\/facebook-ios-sdk\\.git",\\s*\\.upToNextMajor\\(from:\\s*"[^"]+"\\)\\),${swiftTrailingComment}`,
-      ),
-      new:
-        providerConfig.facebook === 'implementation'
-          ? `.package(url: "https://github.com/facebook/facebook-ios-sdk.git", .upToNextMajor(from: "18.0.3")),`
-          : `// .package(url: "https://github.com/facebook/facebook-ios-sdk.git", .upToNextMajor(from: "18.0.3")),  // Disabled via config (compileOnly)`,
-    },
-    {
-      old: new RegExp(
         `${swiftCommentPrefix}\\.package\\(url:\\s*"https:\\/\\/github\\.com\\/google\\/GoogleSignIn-iOS\\.git",\\s*\\.upToNextMajor\\(from:\\s*"[^"]+"\\)\\),${swiftTrailingComment}`,
       ),
       new:
         providerConfig.google === 'implementation'
           ? `.package(url: "https://github.com/google/GoogleSignIn-iOS.git", .upToNextMajor(from: "9.0.0")),`
           : `// .package(url: "https://github.com/google/GoogleSignIn-iOS.git", .upToNextMajor(from: "9.0.0")),  // Disabled via config (compileOnly)`,
-    },
-    {
-      old: new RegExp(
-        `${swiftCommentPrefix}\\.product\\(name:\\s*"FacebookCore",\\s*package:\\s*"facebook-ios-sdk"\\),${swiftTrailingComment}`,
-      ),
-      new:
-        providerConfig.facebook === 'implementation'
-          ? `.product(name: "FacebookCore", package: "facebook-ios-sdk"),`
-          : `// .product(name: "FacebookCore", package: "facebook-ios-sdk"),  // Disabled via config (compileOnly)`,
-    },
-    {
-      old: new RegExp(
-        `${swiftCommentPrefix}\\.product\\(name:\\s*"FacebookLogin",\\s*package:\\s*"facebook-ios-sdk"\\),${swiftTrailingComment}`,
-      ),
-      new:
-        providerConfig.facebook === 'implementation'
-          ? `.product(name: "FacebookLogin", package: "facebook-ios-sdk"),`
-          : `// .product(name: "FacebookLogin", package: "facebook-ios-sdk"),  // Disabled via config (compileOnly)`,
     },
     {
       old: new RegExp(

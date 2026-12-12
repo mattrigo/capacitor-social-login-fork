@@ -8,8 +8,6 @@
   "unpkg": "dist/plugin.js",
   "files": [
     "android/src/main/",
-    "android/src/facebookEnabled/",
-    "android/src/facebookDisabled/",
     "android/build.gradle",
     "dist/",
     "ios/Sources",
@@ -36,9 +34,7 @@
     "social",
     "login",
     "google",
-    "facebook",
     "apple",
-    "twitter",
     "sso",
     "oauth",
     "oauth2"

@@ -1,385 +1,4 @@
-/**
- * Configuration for a single OAuth2 provider instance
- */
-export interface OAuth2ProviderConfig {
-  /**
-   * The OAuth 2.0 client identifier (App ID / Client ID).
-   *
-   * Note: this configuration object is only used by the plugin's built-in `oauth2` provider
-   * (i.e. `SocialLogin.initialize({ oauth2: { ... } })`). It does not affect Google/Apple/Facebook/Twitter.
-   * @example 'your-client-id'
-   */
-  appId?: string;
-  /**
-   * Alias for `appId` to match common OAuth/OIDC naming (`clientId`).
-   * If both are provided, `appId` takes precedence.
-   * @example 'your-client-id'
-   */
-  clientId?: string;
-  /**
-   * OpenID Connect issuer URL (enables discovery via `/.well-known/openid-configuration`).
-   * When set, you may omit explicit endpoints like `authorizationBaseUrl` and `accessTokenEndpoint`.
-   *
-   * Notes:
-   * - Explicit endpoints (authorization/token/logout) take precedence over discovered values.
-   * - Discovery is supported for `oauth2` on Web, iOS, and Android.
-   *
-   * @example 'https://accounts.example.com'
-   */
-  issuerUrl?: string;
-  /**
-   * The base URL of the authorization endpoint
-   * @example 'https://accounts.example.com/oauth2/authorize'
-   */
-  authorizationBaseUrl?: string;
-  /**
-   * Alias for `authorizationBaseUrl` (to match common OAuth/OIDC naming).
-   * @example 'https://accounts.example.com/oauth2/authorize'
-   */
-  authorizationEndpoint?: string;
-  /**
-   * OAuth 2.0 client secret for token requests (e.g., when exchanging the code).
-   * When provided, this value is sent using `clientSecretParamName` (default `client_secret`).
-   */
-  clientSecret?: string;
-  /**
-   * Override the client identifier parameter name used for authorization and token requests.
-   * Some providers (e.g. TikTok) expect `client_key` instead of the default `client_id`.
-   * @default 'client_id'
-   */
-  clientIdParamName?: string;
-  /**
-   * Override the client secret parameter name used for token requests.
-   * Useful for providers that expect a different parameter name.
-   * @default 'client_secret'
-   */
-  clientSecretParamName?: string;
-  /**
-   * The URL to exchange the authorization code for tokens
-   * Required for authorization code flow
-   * @example 'https://accounts.example.com/oauth2/token'
-   */
-  accessTokenEndpoint?: string;
-  /**
-   * Alias for `accessTokenEndpoint` (to match common OAuth/OIDC naming).
-   * @example 'https://accounts.example.com/oauth2/token'
-   */
-  tokenEndpoint?: string;
-  /**
-   * Redirect URL that receives the OAuth callback
-   * @example 'myapp://oauth/callback'
-   */
-  redirectUrl: string;
-  /**
-   * Optional URL to fetch user profile/resource data after authentication
-   * The access token will be sent as Bearer token in the Authorization header
-   * @example 'https://api.example.com/userinfo'
-   */
-  resourceUrl?: string;
-  /**
-   * The OAuth response type
-   * - 'code': Authorization Code flow (recommended, requires accessTokenEndpoint)
-   * - 'token': Implicit flow (less secure, tokens returned directly)
-   * @default 'code'
-   */
-  responseType?: 'code' | 'token';
-  /**
-   * Enable PKCE (Proof Key for Code Exchange)
-   * Strongly recommended for public clients (mobile/web apps)
-   * @default true
-   */
-  pkceEnabled?: boolean;
-  /**
-   * Default scopes to request during authorization
-   * @example 'openid profile email'
-   * @example ['openid','profile','email']
-   */
-  scope?: string | string[];
-  /**
-   * Alias for `scope` using common naming (`scopes`).
-   * If both are provided, `scope` takes precedence.
-   */
-  scopes?: string[];
-  /**
-   * Additional parameters to include in the authorization request
-   * @example { prompt: 'consent', login_hint: 'user@example.com' }
-   */
-  additionalParameters?: Record<string, string>;
-  /**
-   * Convenience option for OIDC `login_hint`.
-   * Equivalent to passing `additionalParameters.login_hint`.
-   */
-  loginHint?: string;
-  /**
-   * Convenience option for OAuth/OIDC `prompt`.
-   * Equivalent to passing `additionalParameters.prompt`.
-   */
-  prompt?: string;
-  /**
-   * Additional parameters to include in token requests (code exchange / refresh).
-   * Useful for providers that require non-standard parameters.
-   */
-  additionalTokenParameters?: Record<string, string>;
-  /**
-   * Additional headers to include when fetching the resource URL
-   * @example { 'X-Custom-Header': 'value' }
-   */
-  additionalResourceHeaders?: Record<string, string>;
-  /**
-   * Custom logout URL for ending the session
-   * @example 'https://accounts.example.com/logout'
-   */
-  logoutUrl?: string;
-  /**
-   * Alias for `logoutUrl` to match OIDC naming (`endSessionEndpoint`).
-   * @example 'https://accounts.example.com/logout'
-   */
-  endSessionEndpoint?: string;
-  /**
-   * OIDC post logout redirect URL (sent as `post_logout_redirect_uri` when building the end-session URL).
-   * @example 'myapp://logout/callback'
-   */
-  postLogoutRedirectUrl?: string;
-  /**
-   * Additional parameters to include in logout / end-session URL.
-   */
-  additionalLogoutParameters?: Record<string, string>;
-  /**
-   * iOS-only: Whether to prefer an ephemeral browser session for ASWebAuthenticationSession.
-   * Defaults to true to match existing behavior in this plugin.
-   */
-  iosPrefersEphemeralWebBrowserSession?: boolean;
-  /**
-   * Alias for `iosPrefersEphemeralWebBrowserSession` (to match Capawesome OAuth naming).
-   */
-  iosPrefersEphemeralSession?: boolean;
-  /**
-   * Android-only: Use Chrome Custom Tabs (system browser) instead of an embedded WebView
-   * for the authorization request.
-   *
-   * Custom Tabs follow RFC 8252 (OAuth 2.0 for Native Apps) and fix issues with brokered
-   * IdPs (Microsoft Entra Conditional Access / Authenticator, passkeys/WebAuthn, Google
-   * `disallowed_useragent`, SSO cookie sharing, password managers).
-   *
-   * Requires a custom-scheme or App Link `redirectUrl` with a matching intent filter in
-   * your app's `AndroidManifest.xml` (same setup as `openSecureWindow()` / Apple on Android).
-   *
-   * Defaults to `false` to preserve the historical WebView flow.
-   *
-   * @default false
-   * @example true
-   */
-  androidUseCustomTabs?: boolean;
-  /**
-   * Enable debug logging
-   * @default false
-   */
-  logsEnabled?: boolean;
-}
-
-/**
- * LinkedIn provider configuration (convenience wrapper around the generic OAuth2 provider).
- *
- * Uses the OAuth2 engine with LinkedIn defaults:
- * - Authorization URL: https://www.linkedin.com/oauth/v2/authorization
- * - Token URL: https://www.linkedin.com/oauth/v2/accessToken
- * - Resource URL: https://api.linkedin.com/v2/userinfo
- * - Default scopes: `openid profile email`
- */
-export interface LinkedInProviderConfig extends OAuth2ProviderConfig {
-  /**
-   * LinkedIn Client ID from the LinkedIn Developer Portal.
-   */
-  clientId: string;
-  /**
-   * Redirect URL that receives the OAuth callback.
-   * Must match a redirect URL configured in the LinkedIn Developer Portal.
-   * @example 'https://your-app.example/auth/linkedin'
-   */
-  redirectUrl: string;
-  /**
-   * LinkedIn Client Secret.
-   *
-   * Prefer exchanging the authorization code on a backend when possible.
-   * Needed for confidential clients that do not use PKCE-only token exchange.
-   */
-  clientSecret?: string;
-}
-
-/**
- * TikTok Login Kit configuration (convenience wrapper around the generic OAuth2 provider).
- *
- * Uses TikTok OAuth 2.0 endpoints and `client_key` instead of `client_id`.
- * @see https://developers.tiktok.com/doc/login-kit-web
- */
-export interface TikTokProviderConfig {
-  /**
-   * TikTok client key (also known as app key).
-   * @example 'aw3y*****'
-   */
-  clientKey: string;
-  /**
-   * Redirect URL registered in your TikTok developer app.
-   * @example 'myapp://auth/tiktok'
-   */
-  redirectUrl: string;
-  /**
-   * TikTok client secret. Optional.
-   * When set, the plugin includes it on token and refresh requests.
-   * On web this value is stored with the OAuth2 config.
-   * Login always exchanges the authorization code in the plugin; the raw code is not returned to the app.
-   */
-  clientSecret?: string;
-  /**
-   * Scopes to request during login. Arrays are sent as a comma-separated string (TikTok Login Kit).
-   * @default ['user.info.basic']
-   * @example ['user.info.basic','video.list']
-   */
-  scopes?: string[];
-  /**
-   * Alias for `scopes`.
-   */
-  scope?: string | string[];
-  /**
-   * Toggle PKCE usage during the authorization code flow.
-   * @default true
-   */
-  pkceEnabled?: boolean;
-  /**
-   * Enable verbose debug logging for the TikTok OAuth2 flow.
-   * @default false
-   */
-  logsEnabled?: boolean;
-}
-
-/**
- * Options for `refreshToken()`.
- * `providerId` is required for generic `oauth2` and ignored for LinkedIn and TikTok.
- */
-export type RefreshTokenOptions =
-  | {
-      provider: 'oauth2';
-      providerId: string;
-      refreshToken?: string;
-      additionalParameters?: Record<string, string>;
-    }
-  | {
-      provider: 'linkedin';
-      providerId?: string;
-      refreshToken?: string;
-      additionalParameters?: Record<string, string>;
-    }
-  | {
-      provider: 'tiktok';
-      providerId?: string;
-      refreshToken?: string;
-      additionalParameters?: Record<string, string>;
-    };
-
 export interface InitializeOptions {
-  /**
-   * OAuth2 provider configurations.
-   * Supports multiple providers by using a Record with provider IDs as keys.
-   * @example
-   * {
-   *   github: { appId: '...', authorizationBaseUrl: 'https://github.com/login/oauth/authorize', ... },
-   *   azure: { appId: '...', authorizationBaseUrl: 'https://login.microsoftonline.com/.../oauth2/v2.0/authorize', ... }
-   * }
-   */
-  oauth2?: Record<string, OAuth2ProviderConfig>;
-  /**
-   * Telegram Login Widget configuration.
-   * Uses Telegram's OAuth widget (`oauth.telegram.org`), not standard OAuth2.
-   */
-  telegram?: {
-    /**
-     * Telegram bot ID (numeric, not the bot token).
-     * @example '123456789'
-     */
-    botId: string;
-    /**
-     * Default redirect URL that will receive Telegram auth data.
-     * For mobile apps, prefer a custom scheme (e.g. `myapp://telegram-auth`).
-     * On iOS/Android this must be set here or per login; native login rejects if it is missing.
-     */
-    redirectUrl?: string;
-    /**
-     * Origin/domain registered for the Telegram login widget.
-     * Required when `redirectUrl` is not `http`/`https` (for example a custom scheme like `myapp://telegram-auth`).
-     * Defaults to the origin of `redirectUrl` only when that URL is already http(s).
-     * @example 'https://example.com'
-     */
-    origin?: string;
-    /**
-     * Requested access level.
-     * @default 'write'
-     */
-    requestAccess?: 'read' | 'write';
-    /**
-     * Optional language code passed to Telegram (e.g. 'en', 'fr').
-     */
-    languageCode?: string;
-  };
-  /**
-   * LinkedIn configuration.
-   * Convenience wrapper that maps to the OAuth2 provider using LinkedIn defaults.
-   */
-  linkedin?: LinkedInProviderConfig;
-  /**
-   * TikTok Login Kit configuration.
-   * Convenience wrapper that maps to the OAuth2 provider using TikTok defaults (`client_key`).
-   */
-  tiktok?: TikTokProviderConfig;
-  twitter?: {
-    /**
-     * The OAuth 2.0 client identifier issued by X (Twitter) Developer Portal
-     * @example 'Y2xpZW50SWQ'
-     */
-    clientId: string;
-    /**
-     * Redirect URL that is registered inside the X Developer Portal.
-     * The plugin uses this URL on every platform to receive the authorization code.
-     * @example 'myapp://auth/x'
-     */
-    redirectUrl: string;
-    /**
-     * Default scopes appended to every login request when no custom scopes are provided.
-     * @description Defaults to the minimum required scopes for Log in with X.
-     * @default ['tweet.read','users.read']
-     */
-    defaultScopes?: string[];
-    /**
-     * Force the consent screen to show on every login attempt.
-     * Mirrors X's `force_login=true` flag.
-     * @default false
-     */
-    forceLogin?: boolean;
-    /**
-     * Optional audience value when your application has been approved for multi-tenant access.
-     */
-    audience?: string;
-  };
-  facebook?: {
-    /**
-     * Facebook App ID, provided by Facebook for web, in mobile it's set in the native files
-     * @description For business integrations, use your Business App ID from Facebook Developer Console.
-     * Business apps can access additional permissions like Instagram API, Pages API, and business management features.
-     * @see docs/facebook_business_login.md for business app setup guide
-     */
-    appId: string;
-    /**
-     * Facebook Client Token, provided by Facebook for web, in mobile it's set in the native files
-     */
-    clientToken?: string;
-    /**
-     * Locale
-     * @description The locale to use for the Facebook SDK (e.g., 'en_US', 'fr_FR', 'es_ES')
-     * @default 'en_US'
-     * @example 'fr_FR'
-     */
-    locale?: string;
-  };
-
   google?: {
     /**
      * The app's client ID, found and created in the Google Developers Console.
@@ -511,231 +130,6 @@ export interface InitializeOptions {
     useBroadcastChannel?: boolean;
   };
 }
-
-export interface FacebookLoginOptions {
-  /**
-   * Permissions
-   * @description Select permissions to login with. Supports both consumer and business permissions.
-   *
-   * **Consumer Permissions:**
-   * - `email` - User's email address
-   * - `public_profile` - User's public profile info
-   * - `user_friends` - List of friends who also use your app
-   *
-   * **Business Permissions** (require business app configuration and may need App Review):
-   * - `instagram_basic` - Instagram Basic Display API access
-   * - `instagram_manage_insights` - Instagram Insights data
-   * - `instagram_manage_comments` - Manage Instagram comments
-   * - `instagram_content_publish` - Publish to Instagram
-   * - `pages_show_list` - List of Pages managed by user
-   * - `pages_read_engagement` - Read Page engagement metrics
-   * - `pages_manage_posts` - Manage Page posts
-   * - `pages_messaging` - Page messaging features
-   * - `business_management` - Manage business assets
-   * - `catalog_management` - Manage product catalogs
-   * - `ads_management` - Manage advertising accounts
-   *
-   * @example ['email', 'public_profile'] // Consumer permissions
-   * @example ['email', 'instagram_basic', 'pages_show_list'] // Business permissions
-   * @see https://developers.facebook.com/docs/permissions/reference
-   * @see docs/facebook_business_login.md for complete business integration guide
-   */
-  permissions: string[];
-  /**
-   * Is Limited Login
-   * @description use limited login for Facebook iOS only. Important: This is iOS-only and doesn't affect Android.
-   * Even if set to false, Facebook will automatically force it to true if App Tracking Transparency (ATT) permission is not granted.
-   * Developers should always be prepared to handle both limited and full login scenarios.
-   * @default false
-   */
-  limitedLogin?: boolean;
-  /**
-   * Nonce
-   * @description A custom nonce to use for the login request
-   */
-  nonce?: string;
-}
-
-export interface TwitterLoginOptions {
-  /**
-   * Additional scopes to request during login.
-   * If omitted the plugin falls back to the default scopes configured during initialization.
-   * @example ['tweet.read','users.read','offline.access']
-   */
-  scopes?: string[];
-  /**
-   * Provide a custom OAuth state value.
-   * When not provided the plugin generates a cryptographically random value.
-   */
-  state?: string;
-  /**
-   * Provide a pre-computed PKCE code verifier (mostly used for testing).
-   * When omitted the plugin generates a secure verifier automatically.
-   */
-  codeVerifier?: string;
-  /**
-   * Override the redirect URI for a single login call.
-   * Useful when the same app supports multiple callback URLs per platform.
-   */
-  redirectUrl?: string;
-  /**
-   * Force the consent screen on every attempt, maps to `force_login=true`.
-   */
-  forceLogin?: boolean;
-}
-
-export interface TelegramLoginOptions {
-  /**
-   * Override the redirect URL for this login attempt.
-   * Defaults to the redirect configured during initialize().
-   * Required on iOS/Android when initialize() did not set `redirectUrl`.
-   */
-  redirectUrl?: string;
-  /**
-   * Optional state parameter for CSRF protection.
-   * If omitted, a secure random value is generated automatically.
-   */
-  state?: string;
-  /**
-   * Override requested access level for this login.
-   * Defaults to the value configured during initialize().
-   * @default 'write'
-   */
-  requestAccess?: 'read' | 'write';
-}
-
-export interface OAuth2LoginOptions {
-  /**
-   * The provider ID as configured in initialize()
-   * This is required to identify which OAuth2 provider to use
-   * @example 'github', 'azure', 'keycloak'
-   */
-  providerId: string;
-  /**
-   * Override the scopes for this login request
-   * If not provided, uses the scopes from initialization
-   */
-  scope?: string | string[];
-  /**
-   * Alias for `scope` using common naming (`scopes`).
-   * If both are provided, `scope` takes precedence.
-   */
-  scopes?: string[];
-  /**
-   * Custom state parameter for CSRF protection
-   * If not provided, a random value is generated
-   */
-  state?: string;
-  /**
-   * Override PKCE code verifier (for testing purposes)
-   * If not provided, a secure random verifier is generated
-   */
-  codeVerifier?: string;
-  /**
-   * Override redirect URL for this login request
-   */
-  redirectUrl?: string;
-  /**
-   * Additional parameters to add to the authorization URL
-   */
-  additionalParameters?: Record<string, string>;
-  /**
-   * Convenience option for OIDC `login_hint`.
-   * Equivalent to passing `additionalParameters.login_hint`.
-   */
-  loginHint?: string;
-  /**
-   * Convenience option for OAuth/OIDC `prompt`.
-   * Equivalent to passing `additionalParameters.prompt`.
-   */
-  prompt?: string;
-  /**
-   * Web-only (`oauth2` provider only): Use a full-page redirect instead of a popup window.
-   *
-   * When using `redirect`, the promise returned by `login()` will not resolve because the page navigates away.
-   * After the redirect lands back in your app, call `SocialLogin.handleRedirectCallback()` on that page to
-   * parse the result.
-   *
-   * @default 'popup'
-   */
-  flow?: 'popup' | 'redirect';
-}
-
-/**
- * LinkedIn login options (maps to the OAuth2 provider internally).
- * `providerId` is set to `linkedin` automatically.
- */
-export type LinkedInLoginOptions = Omit<OAuth2LoginOptions, 'providerId'>;
-
-export interface TikTokLoginOptions {
-  /**
-   * Optional scopes to override the initialization scopes.
-   * @example ['user.info.basic']
-   */
-  scopes?: string[];
-  /**
-   * Alias for `scopes`.
-   */
-  scope?: string | string[];
-  /**
-   * Custom state parameter for CSRF protection.
-   */
-  state?: string;
-  /**
-   * Custom PKCE code verifier (mostly for testing).
-   */
-  codeVerifier?: string;
-  /**
-   * Override redirect URL for this login request.
-   */
-  redirectUrl?: string;
-}
-
-export interface OAuth2LoginResponse {
-  /**
-   * The provider ID that was used for this login
-   */
-  providerId: string;
-  /**
-   * The access token received from the OAuth provider
-   */
-  accessToken: AccessToken | null;
-  /**
-   * The ID token (JWT) if provided by the OAuth server (e.g., OpenID Connect)
-   */
-  idToken: string | null;
-  /**
-   * The refresh token if provided (requires appropriate scope like offline_access)
-   */
-  refreshToken: string | null;
-  /**
-   * Resource data fetched from resourceUrl if configured
-   * Contains the raw JSON response from the resource endpoint
-   */
-  resourceData: Record<string, unknown> | null;
-  /**
-   * The scopes that were granted
-   */
-  scope: string[];
-  /**
-   * Token type (usually 'bearer')
-   */
-  tokenType: string;
-  /**
-   * Token expiration time in seconds
-   */
-  expiresIn: number | null;
-}
-
-/**
- * LinkedIn login response (returned when using the LinkedIn convenience API).
- */
-export type LinkedInLoginResponse = OAuth2LoginResponse;
-
-/**
- * TikTok login response (same shape as generic OAuth2).
- */
-export type TikTokLoginResponse = OAuth2LoginResponse;
 
 export interface GoogleLoginOptions {
   /**
@@ -934,43 +328,15 @@ export interface AppleProviderResponse {
 
 export type LoginOptions =
   | {
-      provider: 'facebook';
-      options: FacebookLoginOptions;
-    }
-  | {
       provider: 'google';
       options: GoogleLoginOptions;
     }
   | {
       provider: 'apple';
       options: AppleProviderOptions;
-    }
-  | {
-      provider: 'twitter';
-      options: TwitterLoginOptions;
-    }
-  | {
-      provider: 'telegram';
-      options: TelegramLoginOptions;
-    }
-  | {
-      provider: 'linkedin';
-      options: LinkedInLoginOptions;
-    }
-  | {
-      provider: 'tiktok';
-      options: TikTokLoginOptions;
-    }
-  | {
-      provider: 'oauth2';
-      options: OAuth2LoginOptions;
     };
 
 export type LoginResult =
-  | {
-      provider: 'facebook';
-      result: FacebookLoginResponse;
-    }
   | {
       provider: 'google';
       result: GoogleLoginResponse;
@@ -978,26 +344,6 @@ export type LoginResult =
   | {
       provider: 'apple';
       result: AppleProviderResponse;
-    }
-  | {
-      provider: 'twitter';
-      result: TwitterLoginResponse;
-    }
-  | {
-      provider: 'telegram';
-      result: TelegramLoginResponse;
-    }
-  | {
-      provider: 'linkedin';
-      result: LinkedInLoginResponse;
-    }
-  | {
-      provider: 'tiktok';
-      result: TikTokLoginResponse;
-    }
-  | {
-      provider: 'oauth2';
-      result: OAuth2LoginResponse;
     };
 
 export interface AccessToken {
@@ -1011,97 +357,6 @@ export interface AccessToken {
   tokenType?: string;
   refreshToken?: string;
   userId?: string;
-}
-
-export interface FacebookLoginResponse {
-  accessToken: AccessToken | null;
-  /**
-   * Whether Facebook Limited Login was used for this session.
-   * When `true`, `accessToken` is not valid for Graph API calls (Facebook error 190).
-   * Validate `idToken` on your backend instead, or call `facebook#requestTracking` and log in again after ATT is granted.
-   * @since 8.4.0
-   */
-  isLimitedLogin?: boolean;
-  /**
-   * OpenID Connect ID token (JWT) from Meta Limited Login (iOS native, when available).
-   *
-   * **Not equivalent to Google/Apple `email_verified`:** Meta's OIDC token may include
-   * an `email` claim (when the `email` permission is granted) but does **not** publish an
-   * `email_verified` claim like Google or Apple. Meta documents the value as the user's
-   * primary account email, not as an OIDC-verified email assertion.
-   *
-   * On Android and Web this is usually `null` (Graph API access token flow instead).
-   * Validate signature, `iss` (`https://www.facebook.com` or `https://limited.facebook.com`),
-   * `aud`, `exp`, and nonce on your backend. Do not infer `email_verified: true` from the
-   * presence of `email` alone when linking accounts across providers.
-   *
-   * @see https://developers.facebook.com/docs/facebook-login/limited-login/token/validating/
-   */
-  idToken: string | null;
-  profile: {
-    userID: string;
-    /**
-     * Primary email from the Meta profile / Graph API (`/me?fields=email`).
-     *
-     * **Not equivalent to Google/Apple `email_verified`:** this field has no verification
-     * flag. Meta returns the account's primary email when the `email` permission is
-     * granted; it does not expose an `email_verified` boolean comparable to Google or
-     * Apple ID tokens. Treat this as an identifier hint only—verify ownership yourself
-     * (e.g. magic link) before linking Meta sign-in to Google/Apple accounts by email.
-     */
-    email: string | null;
-    friendIDs: string[];
-    birthday: string | null;
-    ageRange: { min?: number; max?: number } | null;
-    gender: string | null;
-    location: { id: string; name: string } | null;
-    hometown: { id: string; name: string } | null;
-    profileURL: string | null;
-    name: string | null;
-    imageURL: string | null;
-  };
-}
-
-export interface TwitterProfile {
-  id: string;
-  username: string;
-  name: string | null;
-  profileImageUrl: string | null;
-  verified: boolean;
-  email?: string | null;
-}
-
-export interface TwitterLoginResponse {
-  accessToken: AccessToken | null;
-  refreshToken?: string | null;
-  scope: string[];
-  tokenType: 'bearer';
-  expiresIn?: number | null;
-  profile: TwitterProfile;
-}
-
-export interface TelegramProfile {
-  id: string;
-  firstName: string;
-  lastName?: string | null;
-  username?: string | null;
-  photoUrl?: string | null;
-}
-
-export interface TelegramLoginResponse {
-  profile: TelegramProfile;
-  /**
-   * Unix timestamp (seconds) when the user authorized the login.
-   */
-  authDate: number;
-  /**
-   * Telegram-provided hash for server-side verification.
-   */
-  hash: string;
-  /**
-   * Requested access level that was used for this login.
-   */
-  requestAccess: 'read' | 'write';
 }
 
 export interface AuthorizationCode {
@@ -1122,12 +377,7 @@ export interface AuthorizationCodeOptions {
    * Provider
    * @description Provider for the authorization code
    */
-  provider: 'apple' | 'google' | 'facebook' | 'twitter' | 'linkedin' | 'tiktok' | 'oauth2';
-  /**
-   * Provider ID for OAuth2 providers (required when provider is 'oauth2')
-   * @description The ID used when configuring the OAuth2 provider in initialize()
-   */
-  providerId?: string;
+  provider: 'apple' | 'google';
 }
 
 export interface isLoggedInOptions {
@@ -1135,12 +385,7 @@ export interface isLoggedInOptions {
    * Provider
    * @description Provider for the isLoggedIn
    */
-  provider: 'apple' | 'google' | 'facebook' | 'twitter' | 'telegram' | 'linkedin' | 'tiktok' | 'oauth2';
-  /**
-   * Provider ID for OAuth2 providers (required when provider is 'oauth2')
-   * @description The ID used when configuring the OAuth2 provider in initialize()
-   */
-  providerId?: string;
+  provider: 'apple' | 'google';
 }
 
 // Define the provider-specific call types
@@ -1211,44 +456,11 @@ export interface GoogleClearRestoreCredentialResponse {
 }
 
 export type ProviderSpecificCall =
-  | 'facebook#getProfile'
-  | 'facebook#requestTracking'
   | 'google#createRestoreCredential'
   | 'google#getRestoreCredential'
   | 'google#clearRestoreCredential';
 
 // Define the options and response types for each specific call
-export interface FacebookGetProfileOptions {
-  /**
-   * Fields to retrieve from Facebook profile.
-   * @default ['id', 'name', 'email', 'picture']
-   * @example ["id", "name", "email", "picture"]
-   */
-  fields?: string[];
-}
-
-export interface FacebookGetProfileResponse {
-  /**
-   * Facebook profile data
-   */
-  profile: {
-    id: string | null;
-    name: string | null;
-    email: string | null;
-    first_name: string | null;
-    last_name: string | null;
-    picture?: {
-      data: {
-        height: number | null;
-        is_silhouette: boolean | null;
-        url: string | null;
-        width: number | null;
-      };
-    } | null;
-    [key: string]: any; // For additional fields that might be requested
-  };
-}
-
 export interface OpenSecureWindowOptions {
   /**
    * The endpoint to open
@@ -1304,27 +516,14 @@ export interface OpenAuthSessionResult {
   callbackURL: string;
 }
 
-export type FacebookRequestTrackingOptions = Record<string, never>;
-
-export interface FacebookRequestTrackingResponse {
-  /**
-   * App tracking authorization status
-   */
-  status: 'authorized' | 'denied' | 'notDetermined' | 'restricted';
-}
-
 // Map call strings to their options and response types
 export type ProviderSpecificCallOptionsMap = {
-  'facebook#getProfile': FacebookGetProfileOptions;
-  'facebook#requestTracking': FacebookRequestTrackingOptions;
   'google#createRestoreCredential': GoogleCreateRestoreCredentialOptions;
   'google#getRestoreCredential': GoogleGetRestoreCredentialOptions;
   'google#clearRestoreCredential': GoogleClearRestoreCredentialOptions;
 };
 
 export type ProviderSpecificCallResponseMap = {
-  'facebook#getProfile': FacebookGetProfileResponse;
-  'facebook#requestTracking': FacebookRequestTrackingResponse;
   'google#createRestoreCredential': GoogleCreateRestoreCredentialResponse;
   'google#getRestoreCredential': GoogleGetRestoreCredentialResponse;
   'google#clearRestoreCredential': GoogleClearRestoreCredentialResponse;
@@ -1332,14 +531,8 @@ export type ProviderSpecificCallResponseMap = {
 
 // Add a helper type to map providers to their response types
 export type ProviderResponseMap = {
-  facebook: FacebookLoginResponse;
   google: GoogleLoginResponse;
   apple: AppleProviderResponse;
-  twitter: TwitterLoginResponse;
-  telegram: TelegramLoginResponse;
-  linkedin: LinkedInLoginResponse;
-  tiktok: TikTokLoginResponse;
-  oauth2: OAuth2LoginResponse;
 };
 
 /**
@@ -1393,7 +586,7 @@ export interface SocialLoginPlugin {
    * @throws Error if Google provider is in offline mode
    */
   logout(options: {
-    provider: 'apple' | 'google' | 'facebook' | 'twitter' | 'telegram' | 'linkedin' | 'tiktok' | 'oauth2';
+    provider: 'apple' | 'google';
     providerId?: string;
     /**
      * Apple on iOS: also remove the first and family name the plugin keeps on the device. Apple
@@ -1427,7 +620,6 @@ export interface SocialLoginPlugin {
    *
    * In offline mode, the authorization code (serverAuthCode) is already returned by the `login()` method.
    *
-   * Telegram login does not produce an authorization code; use the `hash` from `login()` and verify it on your backend.
    *
    * @throws Error if Google provider is in offline mode
    */
@@ -1451,27 +643,11 @@ export interface SocialLoginPlugin {
   refresh(options: LoginOptions): Promise<void>;
 
   /**
-   * OAuth2 refresh-token helper (feature parity with Capawesome OAuth).
-   *
-   * Scope:
-   * - Applies to the built-in `oauth2` provider and the LinkedIn and TikTok convenience wrappers.
-   * - Requires a token endpoint (either `accessTokenEndpoint`/`tokenEndpoint` or `issuerUrl` discovery).
-   *
-   * Security note:
-   * - This does not validate JWT signatures. It only exchanges/refreshes tokens.
-   *
-   * If `refreshToken` is omitted, the plugin will attempt to use the stored refresh token (if available).
-   */
-  refreshToken(options: RefreshTokenOptions): Promise<OAuth2LoginResponse>;
-
-  /**
    * Web-only: handle the OAuth redirect callback and return the parsed result.
    *
    * Notes:
    * - This is only meaningful on Web. iOS/Android implementations will reject.
-   * - Intended for redirect-based flows (e.g. `oauth2` with `flow: 'redirect'`) where the page navigates away.
-   * - LinkedIn convenience logins (`provider: 'linkedin'`, `flow: 'redirect'`) return `provider: 'linkedin'`.
-   *   The same app used as `oauth2` with `providerId: 'linkedin'` keeps `provider: 'oauth2'`.
+   * - Intended for redirect-based flows where the page navigates away.
    */
   handleRedirectCallback(): Promise<LoginResult | null>;
 
@@ -1487,10 +663,6 @@ export interface SocialLoginPlugin {
    *   the user controls that email. Verify the JWT on your backend before trusting it.
    * - **Apple** — ID token includes `email_verified` (boolean). When `true`, Apple attests
    *   the user controls that email (including private relay). Verify the JWT on your backend.
-   * - **Meta (Facebook)** — Limited Login OIDC tokens may include `email` but **do not**
-   *   include `email_verified`. The presence of `email` is not the same guarantee as
-   *   `email_verified: true` from Google or Apple. Do not link accounts by email across
-   *   providers using Meta claims alone; perform your own email verification if needed.
    */
   decodeIdToken(options: { idToken?: string; token?: string }): Promise<{ claims: Record<string, any> }>;
 
@@ -1546,7 +718,7 @@ export interface SocialLoginPlugin {
   getPluginVersion(): Promise<{ version: string }>;
 
   /**
-   * Opens a secured window for OAuth2 authentication.
+   * Opens a secured window for authentication.
    * For web, you should have the code in the redirected page to use a broadcast channel to send the redirected url to the app
    * Something like:
    * ```html

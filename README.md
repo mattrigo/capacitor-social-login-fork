@@ -1008,7 +1008,6 @@ For iOS, it will store data in the Keychain, which is Apple's secure credential 
 * [`isLoggedIn(...)`](#isloggedin)
 * [`getAuthorizationCode(...)`](#getauthorizationcode)
 * [`refresh(...)`](#refresh)
-* [`refreshToken(...)`](#refreshtoken)
 * [`handleRedirectCallback()`](#handleredirectcallback)
 * [`decodeIdToken(...)`](#decodeidtoken)
 * [`getAccessTokenExpirationDate(...)`](#getaccesstokenexpirationdate)
@@ -1045,14 +1044,14 @@ Initialize the plugin
 ### login(...)
 
 ```typescript
-login<T extends "apple" | "google" | "facebook" | "twitter" | "linkedin" | "tiktok" | "oauth2" | "telegram">(options: Extract<LoginOptions, { provider: T; }>) => Promise<{ provider: T; result: ProviderResponseMap[T]; }>
+login<T extends "apple" | "google">(options: Extract<LoginOptions, { provider: T; }>) => Promise<{ provider: T; result: ProviderResponseMap[T]; }>
 ```
 
 Login with the selected provider
 
-| Param         | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`options`** | <code><a href="#extract">Extract</a>&lt;{ provider: 'facebook'; options: <a href="#facebookloginoptions">FacebookLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'google'; options: <a href="#googleloginoptions">GoogleLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'apple'; options: <a href="#appleprovideroptions">AppleProviderOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'twitter'; options: <a href="#twitterloginoptions">TwitterLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'telegram'; options: <a href="#telegramloginoptions">TelegramLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'linkedin'; options: <a href="#linkedinloginoptions">LinkedInLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'tiktok'; options: <a href="#tiktokloginoptions">TikTokLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'oauth2'; options: <a href="#oauth2loginoptions">OAuth2LoginOptions</a>; }, { provider: T; }&gt;</code> |
+| Param         | Type                                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`options`** | <code><a href="#extract">Extract</a>&lt;{ provider: 'google'; options: <a href="#googleloginoptions">GoogleLoginOptions</a>; }, { provider: T; }&gt; \| <a href="#extract">Extract</a>&lt;{ provider: 'apple'; options: <a href="#appleprovideroptions">AppleProviderOptions</a>; }, { provider: T; }&gt;</code> |
 
 **Returns:** <code>Promise&lt;{ provider: T; result: ProviderResponseMap[T]; }&gt;</code>
 
@@ -1062,14 +1061,14 @@ Login with the selected provider
 ### logout(...)
 
 ```typescript
-logout(options: { provider: 'apple' | 'google' | 'facebook' | 'twitter' | 'telegram' | 'linkedin' | 'tiktok' | 'oauth2'; providerId?: string; clearCachedUserInfo?: boolean; }) => Promise<void>
+logout(options: { provider: 'apple' | 'google'; providerId?: string; clearCachedUserInfo?: boolean; }) => Promise<void>
 ```
 
 Logout
 
-| Param         | Type                                                                                                                                                                               |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`options`** | <code>{ provider: 'apple' \| 'google' \| 'facebook' \| 'twitter' \| 'linkedin' \| 'tiktok' \| 'oauth2' \| 'telegram'; providerId?: string; clearCachedUserInfo?: boolean; }</code> |
+| Param         | Type                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| **`options`** | <code>{ provider: 'apple' \| 'google'; providerId?: string; clearCachedUserInfo?: boolean; }</code> |
 
 --------------------
 
@@ -1123,32 +1122,6 @@ Refresh the access token
 --------------------
 
 
-### refreshToken(...)
-
-```typescript
-refreshToken(options: RefreshTokenOptions) => Promise<OAuth2LoginResponse>
-```
-
-OAuth2 refresh-token helper (feature parity with Capawesome OAuth).
-
-Scope:
-- Applies to the built-in `oauth2` provider and the LinkedIn and TikTok convenience wrappers.
-- Requires a token endpoint (either `accessTokenEndpoint`/`tokenEndpoint` or `issuerUrl` discovery).
-
-Security note:
-- This does not validate JWT signatures. It only exchanges/refreshes tokens.
-
-If `refreshToken` is omitted, the plugin will attempt to use the stored refresh token (if available).
-
-| Param         | Type                                                                |
-| ------------- | ------------------------------------------------------------------- |
-| **`options`** | <code><a href="#refreshtokenoptions">RefreshTokenOptions</a></code> |
-
-**Returns:** <code>Promise&lt;<a href="#oauth2loginresponse">OAuth2LoginResponse</a>&gt;</code>
-
---------------------
-
-
 ### handleRedirectCallback()
 
 ```typescript
@@ -1159,9 +1132,7 @@ Web-only: handle the OAuth redirect callback and return the parsed result.
 
 Notes:
 - This is only meaningful on Web. iOS/Android implementations will reject.
-- Intended for redirect-based flows (e.g. `oauth2` with `flow: 'redirect'`) where the page navigates away.
-- LinkedIn convenience logins (`provider: 'linkedin'`, `flow: 'redirect'`) return `provider: 'linkedin'`.
-  The same app used as `oauth2` with `providerId: 'linkedin'` keeps `provider: 'oauth2'`.
+- Intended for redirect-based flows where the page navigates away.
 
 **Returns:** <code>Promise&lt;<a href="#loginresult">LoginResult</a> | null&gt;</code>
 
@@ -1185,10 +1156,6 @@ Notes:
   the user controls that email. Verify the JWT on your backend before trusting it.
 - **Apple** — ID token includes `email_verified` (boolean). When `true`, Apple attests
   the user controls that email (including private relay). Verify the JWT on your backend.
-- **Meta (Facebook)** — Limited Login OIDC tokens may include `email` but **do not**
-  include `email_verified`. The presence of `email` is not the same guarantee as
-  `email_verified: true` from Google or Apple. Do not link accounts by email across
-  providers using Meta claims alone; perform your own email verification if needed.
 
 | Param         | Type                                               |
 | ------------- | -------------------------------------------------- |
@@ -1311,7 +1278,7 @@ Get the native Capacitor plugin version
 openSecureWindow(options: OpenSecureWindowOptions) => Promise<OpenSecureWindowResponse>
 ```
 
-Opens a secured window for OAuth2 authentication.
+Opens a secured window for authentication.
 For web, you should have the code in the redirected page to use a broadcast channel to send the redirected url to the app
 Something like:
 ```html
@@ -1393,97 +1360,20 @@ On user cancel or dismiss, the Promise rejects with `code === 'USER_CANCELLED'`.
 
 #### InitializeOptions
 
-| Prop           | Type                                                                                                                                                                | Description                                                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **`oauth2`**   | <code><a href="#record">Record</a>&lt;string, <a href="#oauth2providerconfig">OAuth2ProviderConfig</a>&gt;</code>                                                   | OAuth2 provider configurations. Supports multiple providers by using a <a href="#record">Record</a> with provider IDs as keys. |
-| **`telegram`** | <code>{ botId: string; redirectUrl?: string; origin?: string; requestAccess?: 'read' \| 'write'; languageCode?: string; }</code>                                    | Telegram Login Widget configuration. Uses Telegram's OAuth widget (`oauth.telegram.org`), not standard OAuth2.                 |
-| **`linkedin`** | <code><a href="#linkedinproviderconfig">LinkedInProviderConfig</a></code>                                                                                           | LinkedIn configuration. Convenience wrapper that maps to the OAuth2 provider using LinkedIn defaults.                          |
-| **`tiktok`**   | <code><a href="#tiktokproviderconfig">TikTokProviderConfig</a></code>                                                                                               | TikTok Login Kit configuration. Convenience wrapper that maps to the OAuth2 provider using TikTok defaults (`client_key`).     |
-| **`twitter`**  | <code>{ clientId: string; redirectUrl: string; defaultScopes?: string[]; forceLogin?: boolean; audience?: string; }</code>                                          |                                                                                                                                |
-| **`facebook`** | <code>{ appId: string; clientToken?: string; locale?: string; }</code>                                                                                              |                                                                                                                                |
-| **`google`**   | <code>{ iOSClientId?: string; iOSServerClientId?: string; webClientId?: string; mode?: 'online' \| 'offline'; hostedDomain?: string; redirectUrl?: string; }</code> |                                                                                                                                |
-| **`apple`**    | <code>{ clientId?: string; redirectUrl?: string; useProperTokenExchange?: boolean; useBroadcastChannel?: boolean; }</code>                                          |                                                                                                                                |
+| Prop         | Type                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`google`** | <code>{ iOSClientId?: string; iOSServerClientId?: string; webClientId?: string; mode?: 'online' \| 'offline'; hostedDomain?: string; redirectUrl?: string; }</code> |
+| **`apple`**  | <code>{ clientId?: string; redirectUrl?: string; useProperTokenExchange?: boolean; useBroadcastChannel?: boolean; }</code>                                          |
 
 
-#### OAuth2ProviderConfig
+#### GoogleLoginResponseOnline
 
-Configuration for a single OAuth2 provider instance
-
-| Prop                                       | Type                                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Default                      |
-| ------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| **`appId`**                                | <code>string</code>                                             | The OAuth 2.0 client identifier (App ID / Client ID). Note: this configuration object is only used by the plugin's built-in `oauth2` provider (i.e. `SocialLogin.initialize({ oauth2: { ... } })`). It does not affect Google/Apple/Facebook/Twitter.                                                                                                                                                                                                                                                                                                                                                   |                              |
-| **`clientId`**                             | <code>string</code>                                             | Alias for `appId` to match common OAuth/OIDC naming (`clientId`). If both are provided, `appId` takes precedence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |                              |
-| **`issuerUrl`**                            | <code>string</code>                                             | OpenID Connect issuer URL (enables discovery via `/.well-known/openid-configuration`). When set, you may omit explicit endpoints like `authorizationBaseUrl` and `accessTokenEndpoint`. Notes: - Explicit endpoints (authorization/token/logout) take precedence over discovered values. - Discovery is supported for `oauth2` on Web, iOS, and Android.                                                                                                                                                                                                                                                |                              |
-| **`authorizationBaseUrl`**                 | <code>string</code>                                             | The base URL of the authorization endpoint                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |                              |
-| **`authorizationEndpoint`**                | <code>string</code>                                             | Alias for `authorizationBaseUrl` (to match common OAuth/OIDC naming).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |                              |
-| **`clientSecret`**                         | <code>string</code>                                             | OAuth 2.0 client secret for token requests (e.g., when exchanging the code). When provided, this value is sent using `clientSecretParamName` (default `client_secret`).                                                                                                                                                                                                                                                                                                                                                                                                                                 |                              |
-| **`clientIdParamName`**                    | <code>string</code>                                             | Override the client identifier parameter name used for authorization and token requests. Some providers (e.g. TikTok) expect `client_key` instead of the default `client_id`.                                                                                                                                                                                                                                                                                                                                                                                                                           | <code>'client_id'</code>     |
-| **`clientSecretParamName`**                | <code>string</code>                                             | Override the client secret parameter name used for token requests. Useful for providers that expect a different parameter name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | <code>'client_secret'</code> |
-| **`accessTokenEndpoint`**                  | <code>string</code>                                             | The URL to exchange the authorization code for tokens Required for authorization code flow                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |                              |
-| **`tokenEndpoint`**                        | <code>string</code>                                             | Alias for `accessTokenEndpoint` (to match common OAuth/OIDC naming).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |                              |
-| **`redirectUrl`**                          | <code>string</code>                                             | Redirect URL that receives the OAuth callback                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |                              |
-| **`resourceUrl`**                          | <code>string</code>                                             | Optional URL to fetch user profile/resource data after authentication The access token will be sent as Bearer token in the Authorization header                                                                                                                                                                                                                                                                                                                                                                                                                                                         |                              |
-| **`responseType`**                         | <code>'code' \| 'token'</code>                                  | The OAuth response type - 'code': Authorization Code flow (recommended, requires accessTokenEndpoint) - 'token': Implicit flow (less secure, tokens returned directly)                                                                                                                                                                                                                                                                                                                                                                                                                                  | <code>'code'</code>          |
-| **`pkceEnabled`**                          | <code>boolean</code>                                            | Enable PKCE (Proof Key for Code Exchange) Strongly recommended for public clients (mobile/web apps)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | <code>true</code>            |
-| **`scope`**                                | <code>string \| string[]</code>                                 | Default scopes to request during authorization                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |                              |
-| **`scopes`**                               | <code>string[]</code>                                           | Alias for `scope` using common naming (`scopes`). If both are provided, `scope` takes precedence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |                              |
-| **`additionalParameters`**                 | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | Additional parameters to include in the authorization request                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |                              |
-| **`loginHint`**                            | <code>string</code>                                             | Convenience option for OIDC `login_hint`. Equivalent to passing `additionalParameters.login_hint`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                              |
-| **`prompt`**                               | <code>string</code>                                             | Convenience option for OAuth/OIDC `prompt`. Equivalent to passing `additionalParameters.prompt`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |                              |
-| **`additionalTokenParameters`**            | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | Additional parameters to include in token requests (code exchange / refresh). Useful for providers that require non-standard parameters.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |                              |
-| **`additionalResourceHeaders`**            | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | Additional headers to include when fetching the resource URL                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |                              |
-| **`logoutUrl`**                            | <code>string</code>                                             | Custom logout URL for ending the session                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |                              |
-| **`endSessionEndpoint`**                   | <code>string</code>                                             | Alias for `logoutUrl` to match OIDC naming (`endSessionEndpoint`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                              |
-| **`postLogoutRedirectUrl`**                | <code>string</code>                                             | OIDC post logout redirect URL (sent as `post_logout_redirect_uri` when building the end-session URL).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |                              |
-| **`additionalLogoutParameters`**           | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | Additional parameters to include in logout / end-session URL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |                              |
-| **`iosPrefersEphemeralWebBrowserSession`** | <code>boolean</code>                                            | iOS-only: Whether to prefer an ephemeral browser session for ASWebAuthenticationSession. Defaults to true to match existing behavior in this plugin.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |                              |
-| **`iosPrefersEphemeralSession`**           | <code>boolean</code>                                            | Alias for `iosPrefersEphemeralWebBrowserSession` (to match Capawesome OAuth naming).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |                              |
-| **`androidUseCustomTabs`**                 | <code>boolean</code>                                            | Android-only: Use Chrome Custom Tabs (system browser) instead of an embedded WebView for the authorization request. Custom Tabs follow RFC 8252 (OAuth 2.0 for Native Apps) and fix issues with brokered IdPs (Microsoft Entra Conditional Access / Authenticator, passkeys/WebAuthn, Google `disallowed_useragent`, SSO cookie sharing, password managers). Requires a custom-scheme or App Link `redirectUrl` with a matching intent filter in your app's `AndroidManifest.xml` (same setup as `openSecureWindow()` / Apple on Android). Defaults to `false` to preserve the historical WebView flow. | <code>false</code>           |
-| **`logsEnabled`**                          | <code>boolean</code>                                            | Enable debug logging                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | <code>false</code>           |
-
-
-#### LinkedInProviderConfig
-
-LinkedIn provider configuration (convenience wrapper around the generic OAuth2 provider).
-
-Uses the OAuth2 engine with LinkedIn defaults:
-- Authorization URL: https://www.linkedin.com/oauth/v2/authorization
-- Token URL: https://www.linkedin.com/oauth/v2/accessToken
-- Resource URL: https://api.linkedin.com/v2/userinfo
-- Default scopes: `openid profile email`
-
-| Prop               | Type                | Description                                                                                                                                                            |
-| ------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`clientId`**     | <code>string</code> | LinkedIn Client ID from the LinkedIn Developer Portal.                                                                                                                 |
-| **`redirectUrl`**  | <code>string</code> | Redirect URL that receives the OAuth callback. Must match a redirect URL configured in the LinkedIn Developer Portal.                                                  |
-| **`clientSecret`** | <code>string</code> | LinkedIn Client Secret. Prefer exchanging the authorization code on a backend when possible. Needed for confidential clients that do not use PKCE-only token exchange. |
-
-
-#### TikTokProviderConfig
-
-TikTok Login Kit configuration (convenience wrapper around the generic OAuth2 provider).
-
-Uses TikTok OAuth 2.0 endpoints and `client_key` instead of `client_id`.
-
-| Prop               | Type                            | Description                                                                                                                                                                                                                                               | Default                          |
-| ------------------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| **`clientKey`**    | <code>string</code>             | TikTok client key (also known as app key).                                                                                                                                                                                                                |                                  |
-| **`redirectUrl`**  | <code>string</code>             | Redirect URL registered in your TikTok developer app.                                                                                                                                                                                                     |                                  |
-| **`clientSecret`** | <code>string</code>             | TikTok client secret. Optional. When set, the plugin includes it on token and refresh requests. On web this value is stored with the OAuth2 config. Login always exchanges the authorization code in the plugin; the raw code is not returned to the app. |                                  |
-| **`scopes`**       | <code>string[]</code>           | Scopes to request during login. Arrays are sent as a comma-separated string (TikTok Login Kit).                                                                                                                                                           | <code>['user.info.basic']</code> |
-| **`scope`**        | <code>string \| string[]</code> | Alias for `scopes`.                                                                                                                                                                                                                                       |                                  |
-| **`pkceEnabled`**  | <code>boolean</code>            | Toggle PKCE usage during the authorization code flow.                                                                                                                                                                                                     | <code>true</code>                |
-| **`logsEnabled`**  | <code>boolean</code>            | Enable verbose debug logging for the TikTok OAuth2 flow.                                                                                                                                                                                                  | <code>false</code>               |
-
-
-#### FacebookLoginResponse
-
-| Prop                 | Type                                                                                                                                                                                                                                                                                                                                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Since |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| **`accessToken`**    | <code><a href="#accesstoken">AccessToken</a> \| null</code>                                                                                                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |       |
-| **`isLimitedLogin`** | <code>boolean</code>                                                                                                                                                                                                                                                                                                                                            | Whether Facebook Limited Login was used for this session. When `true`, `accessToken` is not valid for Graph API calls (Facebook error 190). Validate `idToken` on your backend instead, or call `facebook#requestTracking` and log in again after ATT is granted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 8.4.0 |
-| **`idToken`**        | <code>string \| null</code>                                                                                                                                                                                                                                                                                                                                     | OpenID Connect ID token (JWT) from Meta Limited Login (iOS native, when available). **Not equivalent to Google/Apple `email_verified`:** Meta's OIDC token may include an `email` claim (when the `email` permission is granted) but does **not** publish an `email_verified` claim like Google or Apple. Meta documents the value as the user's primary account email, not as an OIDC-verified email assertion. On Android and Web this is usually `null` (Graph API access token flow instead). Validate signature, `iss` (`https://www.facebook.com` or `https://limited.facebook.com`), `aud`, `exp`, and nonce on your backend. Do not infer `email_verified: true` from the presence of `email` alone when linking accounts across providers. |       |
-| **`profile`**        | <code>{ userID: string; email: string \| null; friendIDs: string[]; birthday: string \| null; ageRange: { min?: number; max?: number; } \| null; gender: string \| null; location: { id: string; name: string; } \| null; hometown: { id: string; name: string; } \| null; profileURL: string \| null; name: string \| null; imageURL: string \| null; }</code> |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |       |
+| Prop               | Type                                                                                                                                                               | Description                                                                                                                                                                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`accessToken`**  | <code><a href="#accesstoken">AccessToken</a> \| null</code>                                                                                                        | OAuth access token for Google APIs. May be `null` on Android when Credential Manager authentication succeeds but AuthorizationClient does not return an access token (authentication-only / ID-token login with default OIDC scopes). Use `idToken` for user authentication; request additional Google API scopes when an access token is required. |
+| **`idToken`**      | <code>string \| null</code>                                                                                                                                        | OpenID Connect ID token (JWT). Includes an `email_verified` claim when the `email` scope is granted. Use `SocialLogin.decodeIdToken({ idToken })` to read claims on the client, but always verify the token signature, `iss`, `aud`, and `exp` on your backend before trusting `email_verified` for account linking.                                |
+| **`profile`**      | <code>{ email: string \| null; familyName: string \| null; givenName: string \| null; id: string \| null; name: string \| null; imageUrl: string \| null; }</code> |                                                                                                                                                                                                                                                                                                                                                     |
+| **`responseType`** | <code>'online'</code>                                                                                                                                              |                                                                                                                                                                                                                                                                                                                                                     |
 
 
 #### AccessToken
@@ -1502,16 +1392,6 @@ Uses TikTok OAuth 2.0 endpoints and `client_key` instead of `client_id`.
 | **`userId`**              | <code>string</code>   |
 
 
-#### GoogleLoginResponseOnline
-
-| Prop               | Type                                                                                                                                                               | Description                                                                                                                                                                                                                                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`accessToken`**  | <code><a href="#accesstoken">AccessToken</a> \| null</code>                                                                                                        | OAuth access token for Google APIs. May be `null` on Android when Credential Manager authentication succeeds but AuthorizationClient does not return an access token (authentication-only / ID-token login with default OIDC scopes). Use `idToken` for user authentication; request additional Google API scopes when an access token is required. |
-| **`idToken`**      | <code>string \| null</code>                                                                                                                                        | OpenID Connect ID token (JWT). Includes an `email_verified` claim when the `email` scope is granted. Use `SocialLogin.decodeIdToken({ idToken })` to read claims on the client, but always verify the token signature, `iss`, `aud`, and `exp` on your backend before trusting `email_verified` for account linking.                                |
-| **`profile`**      | <code>{ email: string \| null; familyName: string \| null; givenName: string \| null; id: string \| null; name: string \| null; imageUrl: string \| null; }</code> |                                                                                                                                                                                                                                                                                                                                                     |
-| **`responseType`** | <code>'online'</code>                                                                                                                                              |                                                                                                                                                                                                                                                                                                                                                     |
-
-
 #### GoogleLoginResponseOffline
 
 | Prop                 | Type                   |
@@ -1528,74 +1408,6 @@ Uses TikTok OAuth 2.0 endpoints and `client_key` instead of `client_id`.
 | **`idToken`**           | <code>string \| null</code>                                                                                  | Identity token (JWT) from Apple. Includes standard OIDC claims such as `sub`, `email` (when granted), and `email_verified` (boolean). Apple sets `email_verified` to `true` when it attests the user controls the email (including Hide My Email relay addresses). Use `SocialLogin.decodeIdToken({ idToken })` to read claims on the client, but verify the token signature, `iss`, `aud`, and `exp` on your backend before trusting `email_verified` for account linking. |
 | **`profile`**           | <code>{ user: string; email: string \| null; givenName: string \| null; familyName: string \| null; }</code> | User profile information                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **`authorizationCode`** | <code>string</code>                                                                                          | Authorization code for proper token exchange (when useProperTokenExchange is enabled)                                                                                                                                                                                                                                                                                                                                                                                       |
-
-
-#### TwitterLoginResponse
-
-| Prop               | Type                                                        |
-| ------------------ | ----------------------------------------------------------- |
-| **`accessToken`**  | <code><a href="#accesstoken">AccessToken</a> \| null</code> |
-| **`refreshToken`** | <code>string \| null</code>                                 |
-| **`scope`**        | <code>string[]</code>                                       |
-| **`tokenType`**    | <code>'bearer'</code>                                       |
-| **`expiresIn`**    | <code>number \| null</code>                                 |
-| **`profile`**      | <code><a href="#twitterprofile">TwitterProfile</a></code>   |
-
-
-#### TwitterProfile
-
-| Prop                  | Type                        |
-| --------------------- | --------------------------- |
-| **`id`**              | <code>string</code>         |
-| **`username`**        | <code>string</code>         |
-| **`name`**            | <code>string \| null</code> |
-| **`profileImageUrl`** | <code>string \| null</code> |
-| **`verified`**        | <code>boolean</code>        |
-| **`email`**           | <code>string \| null</code> |
-
-
-#### TelegramLoginResponse
-
-| Prop                | Type                                                        | Description                                                  |
-| ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
-| **`profile`**       | <code><a href="#telegramprofile">TelegramProfile</a></code> |                                                              |
-| **`authDate`**      | <code>number</code>                                         | Unix timestamp (seconds) when the user authorized the login. |
-| **`hash`**          | <code>string</code>                                         | Telegram-provided hash for server-side verification.         |
-| **`requestAccess`** | <code>'read' \| 'write'</code>                              | Requested access level that was used for this login.         |
-
-
-#### TelegramProfile
-
-| Prop            | Type                        |
-| --------------- | --------------------------- |
-| **`id`**        | <code>string</code>         |
-| **`firstName`** | <code>string</code>         |
-| **`lastName`**  | <code>string \| null</code> |
-| **`username`**  | <code>string \| null</code> |
-| **`photoUrl`**  | <code>string \| null</code> |
-
-
-#### OAuth2LoginResponse
-
-| Prop               | Type                                                                     | Description                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| **`providerId`**   | <code>string</code>                                                      | The provider ID that was used for this login                                                                   |
-| **`accessToken`**  | <code><a href="#accesstoken">AccessToken</a> \| null</code>              | The access token received from the OAuth provider                                                              |
-| **`idToken`**      | <code>string \| null</code>                                              | The ID token (JWT) if provided by the OAuth server (e.g., OpenID Connect)                                      |
-| **`refreshToken`** | <code>string \| null</code>                                              | The refresh token if provided (requires appropriate scope like offline_access)                                 |
-| **`resourceData`** | <code><a href="#record">Record</a>&lt;string, unknown&gt; \| null</code> | Resource data fetched from resourceUrl if configured Contains the raw JSON response from the resource endpoint |
-| **`scope`**        | <code>string[]</code>                                                    | The scopes that were granted                                                                                   |
-| **`tokenType`**    | <code>string</code>                                                      | Token type (usually 'bearer')                                                                                  |
-| **`expiresIn`**    | <code>number \| null</code>                                              | Token expiration time in seconds                                                                               |
-
-
-#### FacebookLoginOptions
-
-| Prop               | Type                  | Description      | Default            |
-| ------------------ | --------------------- | ---------------- | ------------------ |
-| **`permissions`**  | <code>string[]</code> | Permissions      |                    |
-| **`limitedLogin`** | <code>boolean</code>  | Is Limited Login | <code>false</code> |
-| **`nonce`**        | <code>string</code>   | Nonce            |                    |
 
 
 #### GoogleLoginOptions
@@ -1622,59 +1434,11 @@ Uses TikTok OAuth 2.0 endpoints and `client_key` instead of `client_id`.
 | **`useBroadcastChannel`** | <code>boolean</code>  | Use Broadcast Channel for authentication flow | <code>false</code> |
 
 
-#### TwitterLoginOptions
-
-| Prop               | Type                  | Description                                                                                                                             |
-| ------------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **`scopes`**       | <code>string[]</code> | Additional scopes to request during login. If omitted the plugin falls back to the default scopes configured during initialization.     |
-| **`state`**        | <code>string</code>   | Provide a custom OAuth state value. When not provided the plugin generates a cryptographically random value.                            |
-| **`codeVerifier`** | <code>string</code>   | Provide a pre-computed PKCE code verifier (mostly used for testing). When omitted the plugin generates a secure verifier automatically. |
-| **`redirectUrl`**  | <code>string</code>   | Override the redirect URI for a single login call. Useful when the same app supports multiple callback URLs per platform.               |
-| **`forceLogin`**   | <code>boolean</code>  | Force the consent screen on every attempt, maps to `force_login=true`.                                                                  |
-
-
-#### TelegramLoginOptions
-
-| Prop                | Type                           | Description                                                                                                                                                                     | Default              |
-| ------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| **`redirectUrl`**   | <code>string</code>            | Override the redirect URL for this login attempt. Defaults to the redirect configured during initialize(). Required on iOS/Android when initialize() did not set `redirectUrl`. |                      |
-| **`state`**         | <code>string</code>            | Optional state parameter for CSRF protection. If omitted, a secure random value is generated automatically.                                                                     |                      |
-| **`requestAccess`** | <code>'read' \| 'write'</code> | Override requested access level for this login. Defaults to the value configured during initialize().                                                                           | <code>'write'</code> |
-
-
-#### OAuth2LoginOptions
-
-| Prop                       | Type                                                            | Description                                                                                                                                                                                                                                                                                                                | Default              |
-| -------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| **`providerId`**           | <code>string</code>                                             | The provider ID as configured in initialize() This is required to identify which OAuth2 provider to use                                                                                                                                                                                                                    |                      |
-| **`scope`**                | <code>string \| string[]</code>                                 | Override the scopes for this login request If not provided, uses the scopes from initialization                                                                                                                                                                                                                            |                      |
-| **`scopes`**               | <code>string[]</code>                                           | Alias for `scope` using common naming (`scopes`). If both are provided, `scope` takes precedence.                                                                                                                                                                                                                          |                      |
-| **`state`**                | <code>string</code>                                             | Custom state parameter for CSRF protection If not provided, a random value is generated                                                                                                                                                                                                                                    |                      |
-| **`codeVerifier`**         | <code>string</code>                                             | Override PKCE code verifier (for testing purposes) If not provided, a secure random verifier is generated                                                                                                                                                                                                                  |                      |
-| **`redirectUrl`**          | <code>string</code>                                             | Override redirect URL for this login request                                                                                                                                                                                                                                                                               |                      |
-| **`additionalParameters`** | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | Additional parameters to add to the authorization URL                                                                                                                                                                                                                                                                      |                      |
-| **`loginHint`**            | <code>string</code>                                             | Convenience option for OIDC `login_hint`. Equivalent to passing `additionalParameters.login_hint`.                                                                                                                                                                                                                         |                      |
-| **`prompt`**               | <code>string</code>                                             | Convenience option for OAuth/OIDC `prompt`. Equivalent to passing `additionalParameters.prompt`.                                                                                                                                                                                                                           |                      |
-| **`flow`**                 | <code>'popup' \| 'redirect'</code>                              | Web-only (`oauth2` provider only): Use a full-page redirect instead of a popup window. When using `redirect`, the promise returned by `login()` will not resolve because the page navigates away. After the redirect lands back in your app, call `SocialLogin.handleRedirectCallback()` on that page to parse the result. | <code>'popup'</code> |
-
-
-#### TikTokLoginOptions
-
-| Prop               | Type                            | Description                                            |
-| ------------------ | ------------------------------- | ------------------------------------------------------ |
-| **`scopes`**       | <code>string[]</code>           | Optional scopes to override the initialization scopes. |
-| **`scope`**        | <code>string \| string[]</code> | Alias for `scopes`.                                    |
-| **`state`**        | <code>string</code>             | Custom state parameter for CSRF protection.            |
-| **`codeVerifier`** | <code>string</code>             | Custom PKCE code verifier (mostly for testing).        |
-| **`redirectUrl`**  | <code>string</code>             | Override redirect URL for this login request.          |
-
-
 #### isLoggedInOptions
 
-| Prop             | Type                                                                                                            | Description                                                           |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| **`provider`**   | <code>'apple' \| 'google' \| 'facebook' \| 'twitter' \| 'linkedin' \| 'tiktok' \| 'oauth2' \| 'telegram'</code> | Provider                                                              |
-| **`providerId`** | <code>string</code>                                                                                             | Provider ID for OAuth2 providers (required when provider is 'oauth2') |
+| Prop           | Type                             | Description |
+| -------------- | -------------------------------- | ----------- |
+| **`provider`** | <code>'apple' \| 'google'</code> | Provider    |
 
 
 #### AuthorizationCode
@@ -1687,24 +1451,9 @@ Uses TikTok OAuth 2.0 endpoints and `client_key` instead of `client_id`.
 
 #### AuthorizationCodeOptions
 
-| Prop             | Type                                                                                              | Description                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| **`provider`**   | <code>'apple' \| 'google' \| 'facebook' \| 'twitter' \| 'linkedin' \| 'tiktok' \| 'oauth2'</code> | Provider                                                              |
-| **`providerId`** | <code>string</code>                                                                               | Provider ID for OAuth2 providers (required when provider is 'oauth2') |
-
-
-#### FacebookGetProfileResponse
-
-| Prop          | Type                                                                                                                                                                                                                                                                                               | Description           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **`profile`** | <code>{ [key: string]: any; id: string \| null; name: string \| null; email: string \| null; first_name: string \| null; last_name: string \| null; picture?: { data: { height: number \| null; is_silhouette: boolean \| null; url: string \| null; width: number \| null; }; } \| null; }</code> | Facebook profile data |
-
-
-#### FacebookRequestTrackingResponse
-
-| Prop         | Type                                                                     | Description                       |
-| ------------ | ------------------------------------------------------------------------ | --------------------------------- |
-| **`status`** | <code>'authorized' \| 'denied' \| 'notDetermined' \| 'restricted'</code> | App tracking authorization status |
+| Prop           | Type                             | Description |
+| -------------- | -------------------------------- | ----------- |
+| **`provider`** | <code>'apple' \| 'google'</code> | Provider    |
 
 
 #### GoogleCreateRestoreCredentialResponse
@@ -1736,13 +1485,6 @@ Response from `google#clearRestoreCredential`.
 | Prop          | Type                 | Description                                                          |
 | ------------- | -------------------- | -------------------------------------------------------------------- |
 | **`cleared`** | <code>boolean</code> | Whether the restore credential clear request completed successfully. |
-
-
-#### FacebookGetProfileOptions
-
-| Prop         | Type                  | Description                               | Default                                         |
-| ------------ | --------------------- | ----------------------------------------- | ----------------------------------------------- |
-| **`fields`** | <code>string[]</code> | Fields to retrieve from Facebook profile. | <code>['id', 'name', 'email', 'picture']</code> |
 
 
 #### GoogleCreateRestoreCredentialOptions
@@ -1807,16 +1549,9 @@ BackupAgent `onRestoreFinished`). Your backend must supply WebAuthn authenticati
 ### Type Aliases
 
 
-#### Record
-
-Construct a type with a set of properties K of type T
-
-<code>{ [P in K]: T; }</code>
-
-
 #### ProviderResponseMap
 
-<code>{ facebook: <a href="#facebookloginresponse">FacebookLoginResponse</a>; google: <a href="#googleloginresponse">GoogleLoginResponse</a>; apple: <a href="#appleproviderresponse">AppleProviderResponse</a>; twitter: <a href="#twitterloginresponse">TwitterLoginResponse</a>; telegram: <a href="#telegramloginresponse">TelegramLoginResponse</a>; linkedin: <a href="#linkedinloginresponse">LinkedInLoginResponse</a>; tiktok: <a href="#tiktokloginresponse">TikTokLoginResponse</a>; oauth2: <a href="#oauth2loginresponse">OAuth2LoginResponse</a>; }</code>
+<code>{ google: <a href="#googleloginresponse">GoogleLoginResponse</a>; apple: <a href="#appleproviderresponse">AppleProviderResponse</a>; }</code>
 
 
 #### GoogleLoginResponse
@@ -1824,52 +1559,9 @@ Construct a type with a set of properties K of type T
 <code><a href="#googleloginresponseonline">GoogleLoginResponseOnline</a> | <a href="#googleloginresponseoffline">GoogleLoginResponseOffline</a></code>
 
 
-#### LinkedInLoginResponse
-
-LinkedIn login response (returned when using the LinkedIn convenience API).
-
-<code><a href="#oauth2loginresponse">OAuth2LoginResponse</a></code>
-
-
-#### TikTokLoginResponse
-
-TikTok login response (same shape as generic OAuth2).
-
-<code><a href="#oauth2loginresponse">OAuth2LoginResponse</a></code>
-
-
 #### LoginOptions
 
-<code>{ provider: 'facebook'; options: <a href="#facebookloginoptions">FacebookLoginOptions</a>; } | { provider: 'google'; options: <a href="#googleloginoptions">GoogleLoginOptions</a>; } | { provider: 'apple'; options: <a href="#appleprovideroptions">AppleProviderOptions</a>; } | { provider: 'twitter'; options: <a href="#twitterloginoptions">TwitterLoginOptions</a>; } | { provider: 'telegram'; options: <a href="#telegramloginoptions">TelegramLoginOptions</a>; } | { provider: 'linkedin'; options: <a href="#linkedinloginoptions">LinkedInLoginOptions</a>; } | { provider: 'tiktok'; options: <a href="#tiktokloginoptions">TikTokLoginOptions</a>; } | { provider: 'oauth2'; options: <a href="#oauth2loginoptions">OAuth2LoginOptions</a>; }</code>
-
-
-#### LinkedInLoginOptions
-
-LinkedIn login options (maps to the OAuth2 provider internally).
-`providerId` is set to `linkedin` automatically.
-
-<code><a href="#omit">Omit</a>&lt;<a href="#oauth2loginoptions">OAuth2LoginOptions</a>, 'providerId'&gt;</code>
-
-
-#### Omit
-
-Construct a type with the properties of T except for those in type K.
-
-<code><a href="#pick">Pick</a>&lt;T, <a href="#exclude">Exclude</a>&lt;keyof T, K&gt;&gt;</code>
-
-
-#### Pick
-
-From T, pick a set of properties whose keys are in the union K
-
-<code>{ [P in K]: T[P]; }</code>
-
-
-#### Exclude
-
-<a href="#exclude">Exclude</a> from T those types that are assignable to U
-
-<code>T extends U ? never : T</code>
+<code>{ provider: 'google'; options: <a href="#googleloginoptions">GoogleLoginOptions</a>; } | { provider: 'apple'; options: <a href="#appleprovideroptions">AppleProviderOptions</a>; }</code>
 
 
 #### Extract
@@ -1879,37 +1571,31 @@ From T, pick a set of properties whose keys are in the union K
 <code>T extends U ? T : never</code>
 
 
-#### RefreshTokenOptions
-
-Options for `refreshToken()`.
-`providerId` is required for generic `oauth2` and ignored for LinkedIn and TikTok.
-
-<code>{ provider: 'oauth2'; providerId: string; refreshToken?: string; additionalParameters?: <a href="#record">Record</a>&lt;string, string&gt;; } | { provider: 'linkedin'; providerId?: string; refreshToken?: string; additionalParameters?: <a href="#record">Record</a>&lt;string, string&gt;; } | { provider: 'tiktok'; providerId?: string; refreshToken?: string; additionalParameters?: <a href="#record">Record</a>&lt;string, string&gt;; }</code>
-
-
 #### LoginResult
 
-<code>{ provider: 'facebook'; result: <a href="#facebookloginresponse">FacebookLoginResponse</a>; } | { provider: 'google'; result: <a href="#googleloginresponse">GoogleLoginResponse</a>; } | { provider: 'apple'; result: <a href="#appleproviderresponse">AppleProviderResponse</a>; } | { provider: 'twitter'; result: <a href="#twitterloginresponse">TwitterLoginResponse</a>; } | { provider: 'telegram'; result: <a href="#telegramloginresponse">TelegramLoginResponse</a>; } | { provider: 'linkedin'; result: <a href="#linkedinloginresponse">LinkedInLoginResponse</a>; } | { provider: 'tiktok'; result: <a href="#tiktokloginresponse">TikTokLoginResponse</a>; } | { provider: 'oauth2'; result: <a href="#oauth2loginresponse">OAuth2LoginResponse</a>; }</code>
+<code>{ provider: 'google'; result: <a href="#googleloginresponse">GoogleLoginResponse</a>; } | { provider: 'apple'; result: <a href="#appleproviderresponse">AppleProviderResponse</a>; }</code>
+
+
+#### Record
+
+Construct a type with a set of properties K of type T
+
+<code>{ [P in K]: T; }</code>
 
 
 #### ProviderSpecificCallResponseMap
 
-<code>{ 'facebook#getProfile': <a href="#facebookgetprofileresponse">FacebookGetProfileResponse</a>; 'facebook#requestTracking': <a href="#facebookrequesttrackingresponse">FacebookRequestTrackingResponse</a>; 'google#createRestoreCredential': <a href="#googlecreaterestorecredentialresponse">GoogleCreateRestoreCredentialResponse</a>; 'google#getRestoreCredential': <a href="#googlegetrestorecredentialresponse">GoogleGetRestoreCredentialResponse</a>; 'google#clearRestoreCredential': <a href="#googleclearrestorecredentialresponse">GoogleClearRestoreCredentialResponse</a>; }</code>
+<code>{ 'google#createRestoreCredential': <a href="#googlecreaterestorecredentialresponse">GoogleCreateRestoreCredentialResponse</a>; 'google#getRestoreCredential': <a href="#googlegetrestorecredentialresponse">GoogleGetRestoreCredentialResponse</a>; 'google#clearRestoreCredential': <a href="#googleclearrestorecredentialresponse">GoogleClearRestoreCredentialResponse</a>; }</code>
 
 
 #### ProviderSpecificCall
 
-<code>'facebook#getProfile' | 'facebook#requestTracking' | 'google#createRestoreCredential' | 'google#getRestoreCredential' | 'google#clearRestoreCredential'</code>
+<code>'google#createRestoreCredential' | 'google#getRestoreCredential' | 'google#clearRestoreCredential'</code>
 
 
 #### ProviderSpecificCallOptionsMap
 
-<code>{ 'facebook#getProfile': <a href="#facebookgetprofileoptions">FacebookGetProfileOptions</a>; 'facebook#requestTracking': <a href="#facebookrequesttrackingoptions">FacebookRequestTrackingOptions</a>; 'google#createRestoreCredential': <a href="#googlecreaterestorecredentialoptions">GoogleCreateRestoreCredentialOptions</a>; 'google#getRestoreCredential': <a href="#googlegetrestorecredentialoptions">GoogleGetRestoreCredentialOptions</a>; 'google#clearRestoreCredential': <a href="#googleclearrestorecredentialoptions">GoogleClearRestoreCredentialOptions</a>; }</code>
-
-
-#### FacebookRequestTrackingOptions
-
-<code><a href="#record">Record</a>&lt;string, never&gt;</code>
+<code>{ 'google#createRestoreCredential': <a href="#googlecreaterestorecredentialoptions">GoogleCreateRestoreCredentialOptions</a>; 'google#getRestoreCredential': <a href="#googlegetrestorecredentialoptions">GoogleGetRestoreCredentialOptions</a>; 'google#clearRestoreCredential': <a href="#googleclearrestorecredentialoptions">GoogleClearRestoreCredentialOptions</a>; }</code>
 
 
 #### GoogleClearRestoreCredentialOptions
